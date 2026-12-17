@@ -14,7 +14,7 @@
 | Initial architecture, threat and design documents | Complete | `docs/architecture`, `docs/security`, `docs/design` |
 | Characterization tests for extraction and input parsing | Added; execution pending | `backend/test/extraction-and-input.test.js` |
 | Backend test command | Added | `backend/package.json` |
-| CI baseline for backend tests and frontend build | Added; workflow run not yet observed | `.github/workflows/quality-gates.yml` |
+| CI baseline for backend tests and frontend build | Passed on GitHub Actions run #1 | `.github/workflows/quality-gates.yml` — [run #1](https://github.com/bouhamedhichem/tiktok-live-monitor/actions/runs/50140979647) |
 | Authentication, PostgreSQL and feature modules | Not started | Planned below |
 
 Do not treat added tests or a configured workflow as passing validation. Record actual workflow results after GitHub Actions executes them.
