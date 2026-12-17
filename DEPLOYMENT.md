@@ -1,206 +1,87 @@
-# Deployment Guide for hichem.app
+# TIKSCOPE AI — Deployment Guide
 
-## Quick Start - Deploy to Render with Custom Domain
+## Render Blueprint deployment
 
-Your project is ready to deploy! Follow these steps to get it live on **hichem.app**.
+The repository contains a root-level `render.yaml` defining two services:
 
----
+- `tikscope-api`: Node.js + Express + Socket.IO backend.
+- `tikscope-web`: React + Vite static frontend.
 
-## Step 1: Push to GitHub
+### Deploy
 
-```bash
-# Create a new repository on GitHub (github.com/new)
-# Name it: tiktok-live-monitor
+1. Push the `feat/tikscope-ai-modernization` branch to GitHub and open the repository in Render.
+2. Choose **New + → Blueprint** and select this repository.
+3. Review the two services and the generated `AUTH_TOKEN_SECRET`.
+4. Supply `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 14 characters when prompted.
+5. Apply the Blueprint and wait for both services to finish.
+6. Open the backend service and verify `/api/health` returns JSON with `ok: true`.
+7. Open the static site URL and sign in with the configured administrator account.
 
-# Then run these commands in your project directory:
-git remote add origin https://github.com/YOUR_USERNAME/tiktok-live-monitor.git
-git branch -M main
-git push -u origin main
+The Blueprint wires the backend CORS allowlist to the frontend service hostname and injects the backend URL into the frontend build as `VITE_API_URL`. The backend normalizes Render hostnames to HTTPS.
+
+## Custom domain
+
+Add your domain in the Render static-site settings. If the frontend uses a custom domain, update the backend `CORS_ORIGIN` environment variable to the exact HTTPS origin(s), comma-separated, for example:
+
+```env
+CORS_ORIGIN=https://app.example.com,https://www.example.com
 ```
 
----
+Do not include paths or trailing slashes. Trigger a backend redeploy after changing the value.
 
-## Step 2: Deploy to Render (Recommended)
+## Local development
 
-### Option A: One-Click Blueprint Deployment
+Backend:
 
-1. Go to [Render Dashboard](https://dashboard.render.com/)
-2. Click **New +** → **Blueprint**
-3. Connect your GitHub account if not already connected
-4. Select your `tiktok-live-monitor` repository
-5. Render will detect `render.yaml` and show two services:
-   - `tiktok-monitor-backend` (Web Service)
-   - `tiktok-monitor-frontend` (Static Site)
-6. Click **Apply**
-7. Wait 3-5 minutes for both services to deploy
-
-### Option B: Manual Deployment
-
-**Backend:**
-1. New + → Web Service
-2. Connect your repo
-3. Settings:
-   - Name: `tiktok-monitor-backend`
-   - Root Directory: `backend`
-   - Runtime: Node
-   - Build Command: `npm install`
-   - Start Command: `npm start`
-   - Plan: Free
-4. Add Environment Variables (from backend/.env.example)
-
-**Frontend:**
-1. New + → Static Site
-2. Connect your repo
-3. Settings:
-   - Name: `tiktok-monitor-frontend`
-   - Root Directory: `frontend`
-   - Build Command: `npm install && npm run build`
-   - Publish Directory: `dist`
-4. Add Environment Variable:
-   - `VITE_API_URL`: Your backend URL from step above
-
----
-
-## Step 3: Configure Custom Domain (hichem.app)
-
-### On Render:
-
-1. Go to your **frontend** service dashboard
-2. Click **Settings** → **Custom Domain**
-3. Click **Add Custom Domain**
-4. Enter: `hichem.app` and `www.hichem.app`
-5. Render will show DNS records you need to add
-
-### On Your Domain Registrar (where you bought hichem.app):
-
-Add these DNS records:
-
-```
-Type: A
-Name: @
-Value: 216.24.57.1 (Render's IP - check Render dashboard for current IP)
-
-Type: CNAME
-Name: www
-Value: tiktok-monitor-frontend.onrender.com
+```powershell
+cd backend
+Copy-Item .env.example .env
+npm ci
+npm test
+npm start
 ```
 
-**Note:** DNS propagation can take 1-48 hours (usually under 1 hour)
+Frontend, in a second terminal:
 
----
-
-## Alternative Platforms
-
-### Vercel (Easier Custom Domains)
-
-**Backend:**
-Vercel doesn't support long-running WebSocket servers well. Deploy backend to Render, Railway, or Heroku.
-
-**Frontend:**
-```bash
+```powershell
 cd frontend
-npm install -g vercel
-vercel --prod
-```
-Then add custom domain in Vercel dashboard.
-
-### Railway
-
-1. Go to [Railway](https://railway.app/)
-2. **New Project** → **Deploy from GitHub**
-3. Select your repo
-4. Railway will auto-detect and deploy both services
-5. Add custom domain in project settings
-
-### Netlify
-
-Similar to Vercel - best for frontend only. Backend needs separate hosting.
-
----
-
-## Environment Variables for Production
-
-### Backend (.env):
-```env
-PORT=4000
-CORS_ORIGIN=https://hichem.app,https://www.hichem.app
-DEFAULT_TIKTOK_USERNAME=
-DEFAULT_KEYWORDS=giveaway,discount,order,interested,price
-PHONE_MIN_DIGITS=8
-PHONE_MAX_DIGITS=15
-RECONNECT_MAX_ATTEMPTS=5
-RECONNECT_DELAY_MS=4000
-CONNECT_TIMEOUT_MS=20000
-LOG_LEVEL=info
+Copy-Item .env.example .env
+npm ci
+npm run build
+npm run dev
 ```
 
-### Frontend (.env):
-```env
-VITE_API_URL=https://your-backend-url.onrender.com
-```
+For local development, set a local administrator password and a random token secret in `backend/.env`. Keep both `.env` files out of Git.
 
----
+## Required production configuration
 
-## Important Notes
+- `NODE_ENV=production`
+- `AUTH_ENABLED=true`
+- `CONSENT_REQUIRED=true`
+- `ADMIN_EMAIL`
+- `ADMIN_PASSWORD` (minimum 14 characters)
+- `AUTH_TOKEN_SECRET` (at least 32 bytes)
+- `CORS_ORIGIN` (exact HTTPS origin list)
 
-### Free Tier Limitations (Render):
-- **Cold starts**: Services spin down after 15 minutes of inactivity
-- **First request**: Takes 30-60 seconds to wake up
-- **Ephemeral storage**: Data resets on each restart
-- **Solution**: Export data regularly or upgrade to paid plan with persistent disk
+Never commit credentials or paste them into issue comments.
 
-### SSL/HTTPS:
-- Render provides free SSL certificates automatically
-- Your custom domain will have HTTPS enabled automatically
+## Current deployment limitations
 
-### Monitoring:
-- Check logs in Render dashboard for any issues
-- Backend logs available under your web service
-- Frontend build logs available under static site
+The current release still uses JSON-file persistence. Render's free web-service filesystem is ephemeral, so comments and leads can be lost on restart or redeploy. Do not use this deployment for durable customer records or production CRM. PostgreSQL persistence, tenant isolation, multi-user RBAC, durable consent records, and a tested backup/restore process are not yet implemented.
 
----
+The TikTok LIVE connector is unofficial and may break when TikTok changes its services. Only monitor accounts/rooms you own or are explicitly authorized to monitor. A public comment is not consent to store a phone number for marketing or contact the commenter.
 
-## Post-Deployment Checklist
+## Release verification checklist
 
-✅ Both services deployed and running
-✅ Frontend can reach backend API
-✅ WebSocket connection works
-✅ Custom domain pointing to frontend
-✅ HTTPS enabled
-✅ CORS configured correctly
-✅ Test with a live TikTok stream
-
----
-
-## Troubleshooting
-
-**Frontend can't connect to backend:**
-- Check CORS_ORIGIN in backend includes your frontend URL
-- Check VITE_API_URL in frontend points to backend
-- Verify both services are running in Render dashboard
-
-**WebSocket connection fails:**
-- Check backend logs for errors
-- Ensure backend service is not sleeping (send a request to wake it)
-- Verify firewall/network settings
-
-**Custom domain not working:**
-- Wait for DNS propagation (up to 48 hours)
-- Verify DNS records are correct
-- Check domain registrar settings
-
----
-
-## Need Help?
-
-- Render Docs: https://render.com/docs
-- Check service logs in Render dashboard
-- Test locally first: `npm run dev` in both backend/frontend
-
----
-
-**Your app will be live at:**
-- https://hichem.app
-- https://www.hichem.app
-
-Good luck! 🚀
+- [ ] Both Render services exist and report a successful deploy.
+- [ ] Backend `/api/health` returns HTTP 200.
+- [ ] Frontend loads over HTTPS.
+- [ ] Login works with the configured administrator.
+- [ ] Invalid credentials are rejected and rate-limited.
+- [ ] REST requests without a valid token are rejected.
+- [ ] Socket.IO handshake without a valid token is rejected.
+- [ ] Socket.IO events are tested only against an authorized test room.
+- [ ] CORS allows the deployed frontend origin and rejects unrelated origins.
+- [ ] Export endpoints work and downloaded files open correctly.
+- [ ] Persistence limitations are accepted until PostgreSQL is deployed.
+- [ ] Dependency audit has no unresolved high/critical findings before public production use.
