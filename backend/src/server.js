@@ -8,6 +8,21 @@ const { TikTokMonitor } = require('./services/tiktokService');
 const attachWebSocket = require('./websocket');
 const buildApiRouter = require('./routes/api');
 
+if (process.env.NODE_ENV === 'production' && !config.auth.enabled) {
+  throw new Error('Production deployments must not disable AUTH_ENABLED.');
+}
+if (process.env.NODE_ENV === 'production' && !config.consentRequired) {
+  throw new Error('Production deployments must keep CONSENT_REQUIRED enabled.');
+}
+if (process.env.NODE_ENV === 'production') {
+  try {
+    const origin = new URL(config.corsOrigin);
+    if (origin.protocol !== 'https:' || origin.origin === 'null') throw new Error('invalid origin');
+  } catch {
+    throw new Error('Production CORS_ORIGIN must be a valid HTTPS origin.');
+  }
+}
+
 if (config.auth.enabled) {
   const missing = [];
   if (!config.auth.adminEmail) missing.push('ADMIN_EMAIL');
