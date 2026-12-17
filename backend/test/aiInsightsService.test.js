@@ -47,11 +47,14 @@ test('limits the AI payload to aggregate fields and bounded arrays', () => {
   assert.equal(JSON.stringify(metrics).includes('not-included'), false);
 });
 
-test('rejects missing provider credentials and provider errors', async () => {
-  await assert.rejects(
-    generateInsights({}, { apiKey: '' }),
-    /not configured/i,
-  );
+test('generates useful local insights without paid provider credentials', async () => {
+  const result = await generateInsights({ totals: { comments: 10, recentCommentsLastHour: 4, uniqueAuthors: 8, leads: 2 }, keywordCounts: [{ keyword: 'price', count: 3 }], activityByMinute: [{ count: 2 }] }, { apiKey: '' });
+  assert.equal(result.mode, 'free');
+  assert.match(result.insights, /TIKSCOPE FREE ANALYTICS/);
+  assert.match(result.insights, /Pricing questions: 3/);
+});
+
+test('rejects provider errors when an optional API key is configured', async () => {
 
   await assert.rejects(
     generateInsights({}, {
