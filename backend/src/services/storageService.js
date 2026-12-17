@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('crypto');
 const config = require('../config');
 const logger = require('./logger');
 const database = require('./databaseService');
@@ -89,6 +90,11 @@ async function initialize() {
     leads: leadsStore.items.length,
   });
   return { mode: 'postgres' };
+}
+
+function recordConsent(record) {
+  if (!database.isEnabled()) return Promise.resolve(null);
+  return database.recordConsent({ id: randomUUID(), ...record });
 }
 
 function isDuplicateComment({ userId, text, timestamp }) {
@@ -189,6 +195,7 @@ async function close() {
 
 module.exports = {
   initialize,
+  recordConsent,
   addComment,
   getComments,
   clearComments,
