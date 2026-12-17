@@ -93,7 +93,7 @@ async function initialize() {
 }
 
 function recordConsent(record) {
-  if (!database.isEnabled()) return Promise.resolve(null);
+  if (!database.isEnabled()) return Promise.reject(new Error('Durable consent auditing requires DATABASE_URL.'));
   return database.recordConsent({ id: randomUUID(), ...record });
 }
 
