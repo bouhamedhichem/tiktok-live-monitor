@@ -67,7 +67,7 @@ of them too — it's part of using the tool responsibly, not boilerplate.
 - 📝 **Structured logging** (Winston) to console + rotating log files, plus
   a live event log panel in the dashboard
 - 🌗 **Dark and light mode**, persisted across sessions
-- ✨ **Optional AI intelligence** — evidence-based recommendations from aggregate metrics through the server-side OpenAI Responses API; no raw comments or contact details are sent
+- ✨ **Free analytics intelligence** — deterministic recommendations from aggregate metrics, generated locally without an external AI API or subscription
 - 🎬 **Creator Studio** — original 9:16 video concepts, hooks, scripts, shot lists and saved brief history, restricted to original/licensed/public-domain footage
 - 📊 **Descriptive LIVE analytics** — activity timeline, unique authors,
   top keywords and engagement volume (not AI-generated sentiment claims)
@@ -216,7 +216,7 @@ The root `render.yaml` Blueprint defines both services:
 
 The Blueprint wires the frontend build to the backend hostname and configures the backend CORS allowlist from the frontend hostname. For a custom frontend domain, set the backend's `CORS_ORIGIN` to the exact HTTPS origin(s), comma-separated, then redeploy the backend.
 
-**Important:** the Render Blueprint provisions managed PostgreSQL and injects its internal connection string into the API. The selected database plan is paid; verify the current Render price before applying the Blueprint. Production startup fails without `DATABASE_URL`. The database is persistent, but a verified backup/restore drill and multi-tenant data isolation are still outstanding.
+**Important:** the Render Blueprint provisions only free API/static services. Create a separate Neon Free PostgreSQL database and add its connection string as the API `DATABASE_URL` secret. Production startup fails without `DATABASE_URL`. Free services sleep and have provider quotas; this is a hobby/development deployment, not a high-availability SLA. The built-in analytics and Creator Studio use local templates and rules; no paid AI API is called or required.
 
 For manual setup, environment variables, local commands and the full smoke-test checklist, follow [DEPLOYMENT.md](DEPLOYMENT.md).
 ## Example configuration (`backend/.env`)
