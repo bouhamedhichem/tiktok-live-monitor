@@ -22,6 +22,7 @@
 | Render production auth secrets and tracked frontend env cleanup | Implemented on branch; env file contained only the public API URL | `render.yaml`; `frontend/.env` removed |
 | Dependency vulnerability remediation | Blocking: npm audit reported 21 backend advisories (10 moderate, 10 high, 1 critical) and 7 frontend advisories (2 moderate, 4 high, 1 critical) | Workflow audit output; details summarized in PR #3 |
 | PostgreSQL comments/leads persistence, schema migrations and legacy JSON import | Implemented on modernization branch; CI integration validation pending | `backend/src/services/databaseService.js`, `backend/migrations/001_initial_schema.sql`, `render.yaml` |
+| Append-only monitoring consent ledger | Implemented on modernization branch; CI validation pending | `backend/migrations/002_monitoring_consents.sql`, `backend/src/websocket/index.js` |
 | Multi-user workspaces, granular RBAC and product modules | Not started | Planned below |
 
 Do not treat added tests or a configured workflow as passing validation. Record actual workflow results after GitHub Actions executes them.
