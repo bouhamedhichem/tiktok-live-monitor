@@ -4,13 +4,53 @@ const storage = require('../services/storageService');
 const { exportToCsv, exportToExcel } = require('../services/exportService');
 const logger = require('../services/logger');
 const config = require('../config');
+const { createAuthenticator } = require('../middleware/authenticate');
+const { createToken, authenticateCredentials } = require('../services/authService');
 
 function buildRouter(monitor) {
   const router = express.Router();
 
+  const loginAttempts = new Map();
+  const loginWindowMs = 15 * 60 * 1000;
+  const maxLoginAttempts = 8;
+
   router.get('/health', (req, res) => {
     res.json({ ok: true, state: monitor.getState() });
   });
+
+  router.get('/auth/config', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ authenticationRequired: config.auth.enabled });
+  });
+
+  router.post('/auth/login', (req, res) => {
+    if (!config.auth.enabled) {
+      return res.status(404).json({ error: 'Authentication is disabled in this environment.' });
+    }
+    const address = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const previous = loginAttempts.get(address);
+    const attempt = previous && now - previous.startedAt < loginWindowMs
+      ? previous
+      : { startedAt: now, count: 0 };
+    if (attempt.count >= maxLoginAttempts) {
+      res.set('Retry-After', String(Math.ceil((loginWindowMs - (now - attempt.startedAt)) / 1000)));
+      return res.status(429).json({ error: 'Too many login attempts. Try again later.' });
+    }
+    attempt.count += 1;
+    loginAttempts.set(address, attempt);
+
+    const { email, password } = req.body || {};
+    if (!authenticateCredentials(email, password, config.auth)) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+    loginAttempts.delete(address);
+    const token = createToken(config.auth.adminEmail, config.auth.tokenSecret);
+    res.set('Cache-Control', 'no-store');
+    return res.json({ token, expiresIn: 28800, user: { email: config.auth.adminEmail, role: 'admin' } });
+  });
+
+  router.use(createAuthenticator(config));
 
   router.get('/comments', (req, res) => {
     res.json(storage.getComments());
