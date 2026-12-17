@@ -43,7 +43,7 @@ function generateFreeCreatorBrief(input) {
   const duration = input.duration;
   const hook = {
     grow_engagement: "Stop scrolling: here is one detail you should not miss.",
-    educate: "In the next ${duration} seconds, you will learn one useful thing.",
+    educate: `In the next ${duration} seconds, you will learn one useful thing.`,
     promote_product: "Here is what this product does and who it may help.",
     announce_live: "Join the next LIVE and bring your questions.",
     build_brand: "A closer look at how we create, choose and improve.",
@@ -55,7 +55,7 @@ function generateFreeCreatorBrief(input) {
       : [{ start: 0, end: 4, label: "Hook" }, { start: 4, end: 12, label: "Set the context" }, { start: 12, end: Math.round(duration * 0.68), label: "Main demonstration" }, { start: Math.round(duration * 0.68), end: duration - 5, label: "Detail and proof" }, { start: duration - 5, end: duration, label: "Payoff and CTA" }];
   const scenes = beats.map((beat, index) =>
     `${index + 1}. ${String(beat.start).padStart(2, "0")}–${String(beat.end).padStart(2, "0")}s — ${beat.label}: ${index === 0 ? "Open with a close-up or the most visually interesting moment. On-screen text: “${hook}”" : index === beats.length - 1 ? "Show the finished result and invite one specific action. On-screen text: “Save this and tell us what you would like to see next.”" : `Show an original, rights-cleared shot connected to “${topic}”. Use a clear visual change and one concise caption.`}`
-  ).join("\\n");
+  ).join("\n");
   return [
     "TIKSCOPE CREATOR STUDIO — FREE CREATIVE BLUEPRINT",
     "",
@@ -87,7 +87,7 @@ function generateFreeCreatorBrief(input) {
     "• Review the final edit on a phone before publishing.",
     "",
     "This blueprint is generated locally from templates. It is not a finished video, a copyright licence, or a promise of reach or monetization.",
-  ].join("\\n");
+  ].join("\n");
 }
 
 async function generateCreatorBrief(input, { apiKey, model = 'gpt-6.3-astra', fetchImpl = fetch } = {}) {
