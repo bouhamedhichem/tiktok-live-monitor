@@ -76,7 +76,45 @@ function buildRouter(monitor) {
   });
 
   router.get('/leads', (req, res) => {
+    res.set('Cache-Control', 'no-store');
     res.json(storage.getLeads());
+  });
+
+  router.patch('/leads/:phoneNumber', (req, res) => {
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const updates = {};
+
+    if (Object.prototype.hasOwnProperty.call(body, 'status')) {
+      const allowed = ['new', 'contacted', 'qualified', 'converted', 'archived'];
+      if (!allowed.includes(body.status)) {
+        return res.status(400).json({ error: 'status must be new, contacted, qualified, converted, or archived' });
+      }
+      updates.status = body.status;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body, 'notes')) {
+      if (typeof body.notes !== 'string' || body.notes.length > 1000) {
+        return res.status(400).json({ error: 'notes must be a string of 1000 characters or fewer' });
+      }
+      updates.notes = body.notes.trim();
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body, 'tags')) {
+      if (!Array.isArray(body.tags) || body.tags.length > 10
+        || body.tags.some((tag) => typeof tag !== 'string' || !tag.trim() || tag.trim().length > 32)) {
+        return res.status(400).json({ error: 'tags must contain at most 10 non-empty strings of 32 characters or fewer' });
+      }
+      updates.tags = [...new Set(body.tags.map((tag) => tag.trim().toLowerCase()))];
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'Provide at least one supported lead field to update.' });
+    }
+
+    const lead = storage.updateLead(req.params.phoneNumber, updates);
+    if (!lead) return res.status(404).json({ error: 'Lead not found.' });
+    res.set('Cache-Control', 'no-store');
+    return res.json({ lead });
   });
 
   router.get('/analytics/overview', (req, res) => {
