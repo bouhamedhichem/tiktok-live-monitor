@@ -90,7 +90,8 @@ tiktok-live-monitor/
 │   │   ├── services/
 │   │   │   ├── tiktokService.js      Connects to TikTok LIVE, emits events
 │   │   │   ├── extractionService.js  Phone/keyword/@mention detection
-│   │   │   ├── storageService.js     JSON-file persistence + dedupe
+│   │   │   ├── storageService.js     PostgreSQL/local JSON adapter + dedupe
+│   │   │   ├── databaseService.js    PostgreSQL migrations, pooled writes and imports
 │   │   │   ├── exportService.js      CSV / XLSX generation without ExcelJS
 │   │   │   ├── analyticsService.js   Descriptive LIVE analytics
 │   │   │   ├── aiInsightsService.js  Privacy-minimized AI insights
@@ -254,7 +255,7 @@ LOG_LEVEL=info
 
 The modernization branch adds a single-admin authentication foundation for REST and Socket.IO, a cinematic sign-in experience, signed expiring sessions, login throttling, server-side request limits, security headers, and regression/CI checks. This is not yet a complete multi-user SaaS implementation. See [the implementation plan](docs/modernization/IMPLEMENTATION_PLAN.md) and [authentication limitations](docs/security/AUTHENTICATION_DEPLOYMENT.md).
 
-- **Replace JSON-file storage with PostgreSQL** for durable, concurrent, workspace-scoped persistence
+- **PostgreSQL persistence** is implemented for comments and leads; multi-tenant/workspace scoping and verified backup/restore remain future work
 - **Multi-room monitoring** — watch several LIVE rooms at once, with a
   room switcher in the UI
 - **Gift/like/follow tracking** — `tiktok-live-connector` also exposes
@@ -275,8 +276,7 @@ The modernization branch adds a single-admin authentication foundation for REST 
 
 ## Tech stack
 
-**Backend:** Node.js, Express, Socket.IO, built-in HMAC session authentication, `tiktok-live-connector`, Winston,
-ExcelJS, csv-stringify, dotenv
+**Backend:** Node.js, Express, Socket.IO, built-in HMAC session authentication, `tiktok-live-connector`, PostgreSQL (`postgres`), Winston, csv-stringify, dotenv
 
 **Frontend:** React 18, Vite, Socket.IO client, lucide-react icons, plain
 CSS with custom properties (no framework lock-in)
