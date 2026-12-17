@@ -81,7 +81,7 @@ PowerShell:
 $env:BASE_URL = "https://YOUR-BACKEND.onrender.com"
 $env:FRONTEND_ORIGIN = "https://YOUR-FRONTEND.onrender.com"
 $env:ADMIN_EMAIL = "your-admin-email"
-$env:ADMIN_PASSWORD = Read-Host "Admin password" -AsSecureString | ConvertFrom-SecureString
+$env:ADMIN_PASSWORD = Read-Host "Admin password"
 ```
 
 For the password, the smoke script expects the plain value in `ADMIN_PASSWORD`; set it in a secure terminal session using your preferred secret manager, then run:
