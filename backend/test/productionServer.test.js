@@ -185,8 +185,8 @@ test('production server boots with secure configuration and serves authenticated
       rightsConfirmed: true,
     }),
   });
-  assert.equal(freeCreatorBrief.status, 200);
   const freeCreatorPayload = await freeCreatorBrief.json();
+  assert.equal(freeCreatorBrief.status, 200, JSON.stringify(freeCreatorPayload));
   assert.equal(freeCreatorPayload.mode, 'free');
   assert.equal(freeCreatorPayload.model, 'TIKSCOPE Free Creator Engine');
   assert.ok(freeCreatorPayload.id);
