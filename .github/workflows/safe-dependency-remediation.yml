@@ -1,9 +1,7 @@
 name: Safe dependency remediation
 
 on:
-  workflow_run:
-    workflows: ["TIKSCOPE AI quality gates"]
-    types: [completed]
+  push:
     branches: ["feat/tikscope-ai-modernization"]
 
 permissions:
