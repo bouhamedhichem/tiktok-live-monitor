@@ -1,0 +1,133 @@
+const fs = require('fs');
+const path = require('path');
+const logger = require('./logger');
+
+let sql = null;
+let writeQueue = Promise.resolve();
+let lastWriteError = null;
+
+function createClient() {
+  const postgresModule = require('postgres');
+  const postgres = postgresModule.default || postgresModule;
+  return postgres(process.env.DATABASE_URL, {
+    max: 5,
+    idle_timeout: 20,
+    connect_timeout: 10,
+    prepare: false,
+  });
+}
+
+async function runMigrations() {
+  await sql`CREATE TABLE IF NOT EXISTS schema_migrations (
+    version text PRIMARY KEY,
+    applied_at timestamptz NOT NULL DEFAULT now()
+  )`;
+
+  const directory = path.join(__dirname, '..', '..', 'migrations');
+  const files = fs.readdirSync(directory).filter((name) => name.endsWith('.sql')).sort();
+
+  for (const file of files) {
+    const applied = await sql`SELECT version FROM schema_migrations WHERE version = ${file}`;
+    if (applied.length) continue;
+
+    const source = fs.readFileSync(path.join(directory, file), 'utf8');
+    const statements = source.split(';').map((statement) => statement.trim()).filter(Boolean);
+    await sql.begin(async (transaction) => {
+      for (const statement of statements) await transaction.unsafe(statement);
+      await transaction`INSERT INTO schema_migrations (version) VALUES (${file})`;
+    });
+    logger.info(`Applied database migration ${file}`);
+  }
+}
+
+function enqueue(operation) {
+  writeQueue = writeQueue.then(operation).catch((error) => {
+    lastWriteError = error;
+    logger.error(`Database persistence failed: ${error.message}`);
+  });
+  return writeQueue;
+}
+
+async function initialize() {
+  if (!process.env.DATABASE_URL) return null;
+  sql = createClient();
+  await sql`SELECT 1`;
+  await runMigrations();
+  const [comments, leads] = await Promise.all([
+    sql`SELECT payload FROM comments ORDER BY timestamp ASC`,
+    sql`SELECT payload FROM leads ORDER BY first_seen ASC`,
+  ]);
+  return {
+    comments: comments.map((row) => row.payload),
+    leads: leads.map((row) => row.payload),
+  };
+}
+
+function isEnabled() {
+  return Boolean(sql);
+}
+
+function persistComment(comment) {
+  if (!sql) return Promise.resolve();
+  return enqueue(() => sql`INSERT INTO comments (id, user_id, text, timestamp, payload)
+    VALUES (${comment.id}, ${comment.userId}, ${comment.text}, ${comment.timestamp}, ${sql.json(comment)})
+    ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, text = EXCLUDED.text,
+      timestamp = EXCLUDED.timestamp, payload = EXCLUDED.payload`);
+}
+
+function persistLead(lead) {
+  if (!sql) return Promise.resolve();
+  return enqueue(() => sql`INSERT INTO leads (phone_number, first_seen, last_seen, payload)
+    VALUES (${lead.phoneNumber}, ${lead.firstSeen || lead.timestamp}, ${lead.lastSeen || lead.timestamp}, ${sql.json(lead)})
+    ON CONFLICT (phone_number) DO UPDATE SET last_seen = EXCLUDED.last_seen, payload = EXCLUDED.payload`);
+}
+
+function removeLead(phoneNumber) {
+  if (!sql) return Promise.resolve();
+  return enqueue(() => sql`DELETE FROM leads WHERE phone_number = ${phoneNumber}`);
+}
+
+function clear(kind) {
+  if (!sql) return Promise.resolve();
+  if (kind === 'comments') return enqueue(() => sql`TRUNCATE TABLE comments`);
+  if (kind === 'leads') return enqueue(() => sql`TRUNCATE TABLE leads`);
+  return enqueue(() => sql`TRUNCATE TABLE comments, leads`);
+}
+
+async function importSnapshot(comments, leads) {
+  if (!sql || (!comments.length && !leads.length)) return;
+  await sql.begin(async (transaction) => {
+    for (const comment of comments) {
+      await transaction`INSERT INTO comments (id, user_id, text, timestamp, payload)
+        VALUES (${comment.id}, ${comment.userId}, ${comment.text}, ${comment.timestamp}, ${transaction.json(comment)})
+        ON CONFLICT (id) DO NOTHING`;
+    }
+    for (const lead of leads) {
+      await transaction`INSERT INTO leads (phone_number, first_seen, last_seen, payload)
+        VALUES (${lead.phoneNumber}, ${lead.firstSeen || lead.timestamp}, ${lead.lastSeen || lead.timestamp}, ${transaction.json(lead)})
+        ON CONFLICT (phone_number) DO NOTHING`;
+    }
+  });
+}
+
+async function flush() {
+  await writeQueue;
+  if (lastWriteError) {
+    const error = lastWriteError;
+    lastWriteError = null;
+    throw error;
+  }
+}
+
+async function close() {
+  if (!sql) return;
+  await flush();
+  await sql.end({ timeout: 5 });
+  sql = null;
+}
+
+function health() {
+  return { enabled: isEnabled(), writeQueueHealthy: !lastWriteError };
+}
+
+module.exports = { initialize, isEnabled, persistComment, persistLead, removeLead, clear, importSnapshot, flush, close, health };
