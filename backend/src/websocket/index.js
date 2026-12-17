@@ -42,10 +42,28 @@ function attachWebSocket(httpServer, monitor) {
         return;
       }
       if (config.consentRequired) {
-        logger.info('Monitoring authorization and privacy notice acknowledged', {
+        const acknowledgedAt = new Date().toISOString();
+        try {
+          await storage.recordConsent({
+            userId: socket.data.user.id,
+            username,
+            acknowledgedAt,
+            authorized: true,
+            privacyNoticeAccepted: true,
+            socketId: socket.id,
+          });
+        } catch (error) {
+          logger.error(`Unable to persist monitoring consent: ${error.message}`);
+          socket.emit('status', {
+            status: 'error',
+            message: 'Authorization could not be recorded. The LIVE connection was not started.',
+          });
+          return;
+        }
+        logger.info('Monitoring authorization and privacy notice acknowledgement recorded', {
           userId: socket.data.user.id,
           username,
-          acknowledgedAt: new Date().toISOString(),
+          acknowledgedAt,
         });
       }
       if (keywords !== undefined) {
