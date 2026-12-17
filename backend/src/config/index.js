@@ -48,6 +48,10 @@ module.exports = {
 
   logLevel: process.env.LOG_LEVEL || 'info',
 
+  consentRequired: process.env.CONSENT_REQUIRED
+    ? process.env.CONSENT_REQUIRED.toLowerCase() === 'true'
+    : process.env.NODE_ENV === 'production',
+
   auth: {
     enabled: process.env.AUTH_ENABLED
       ? process.env.AUTH_ENABLED.toLowerCase() === 'true'
