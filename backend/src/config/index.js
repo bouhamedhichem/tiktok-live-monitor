@@ -60,5 +60,6 @@ module.exports = {
     exportsDir: require('path').join(__dirname, '..', 'data', 'exports'),
     commentsFile: require('path').join(__dirname, '..', 'data', 'comments.json'),
     leadsFile: require('path').join(__dirname, '..', 'data', 'leads.json'),
+    creatorBriefsFile: require('path').join(__dirname, '..', 'data', 'creator-briefs.json'),
   },
 };
