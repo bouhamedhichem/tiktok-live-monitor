@@ -176,71 +176,25 @@ whatever fits your deployment).
 
 ---
 
-## Deploying (Render, free tier)
+## Deploying on Render
 
-This is the easiest path to a public URL with no credit card. It uses two
-Render services from one repo: a **Web Service** for the backend (needs a
-persistent process for the TikTok connection + WebSocket) and a **Static
-Site** for the frontend build.
+The root `render.yaml` Blueprint defines both services:
 
-**0. Push this project to a GitHub (or GitLab) repo** — Render deploys from
-Git.
+- **`tikscope-api`** — Node.js + Express + Socket.IO backend.
+- **`tikscope-web`** — React + Vite static frontend.
 
-### Option A — one-click with the included Blueprint
+1. Push the modernization branch to GitHub.
+2. In Render, choose **New + → Blueprint** and select this repository.
+3. Provide the requested `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (at least 14 characters). Render generates `AUTH_TOKEN_SECRET`.
+4. Apply the Blueprint and wait for both services to deploy.
+5. Verify the backend `/api/health` endpoint and open the frontend service URL.
+6. Sign in with the configured administrator.
 
-1. In the Render dashboard: **New +****Blueprint** → select your repo.
-   Render reads `render.yaml` at the repo root and proposes both services.
-2. Review and click **Apply**. Both services deploy automatically, already
-   wired to each other's URLs via the `CORS_ORIGIN` / `VITE_API_URL`
-   variables defined in `render.yaml`.
-3. If either service name is already taken on Render, rename it when
-   prompted — then update the matching `fromService.name` in the other
-   service's env var (Dashboard → that service → Environment) so they
-   still point at each other, and redeploy.
+The Blueprint wires the frontend build to the backend hostname and configures the backend CORS allowlist from the frontend hostname. For a custom frontend domain, set the backend's `CORS_ORIGIN` to the exact HTTPS origin(s), comma-separated, then redeploy the backend.
 
-### Option B — manual, one service at a time
+**Important:** the current backend still stores comments and leads in local JSON files. Render's free web-service filesystem is ephemeral, so records can be lost on restart or redeploy. PostgreSQL persistence and backup/restore are not implemented yet. Do not use this deployment for durable customer or CRM records.
 
-1. **New +****Web Service** → select the repo.
-   - Root Directory: `backend`
-   - Runtime: Node
-   - Build Command: `npm install`
-   - Start Command: `npm start`
-   - Plan: Free
-   - Add the env vars from `backend/.env.example` (skip `PORT` — Render
-     sets that for you automatically). Leave `CORS_ORIGIN` for step 3.
-2. **New +****Static Site** → select the repo again.
-   - Root Directory: `frontend`
-   - Build Command: `npm install && npm run build`
-   - Publish Directory: `dist`
-   - Add env var `VITE_API_URL` = the backend service's URL from step 1
-     (e.g. `https://tiktok-monitor-backend.onrender.com`)
-3. Go back to the **backend** service → Environment → set `CORS_ORIGIN` to
-   the frontend service's exact URL from step 2. Configure `ADMIN_EMAIL`,
-   `ADMIN_PASSWORD` (at least 14 characters), and `AUTH_TOKEN_SECRET` (at
-   least 32 random bytes) as secret environment values. Keep `AUTH_ENABLED=true`
-   and `CONSENT_REQUIRED=true`; save and redeploy.
-4. Open the frontend URL, sign in with the configured admin credentials,
-   and confirm that you are authorized to monitor the selected LIVE room.
-
-### Free-tier behavior worth knowing
-
-- **Cold start:** a free service spins down after 15 minutes with no
-  traffic and takes roughly 30–60 seconds to wake back up on the next
-  request or connection. While you're actively watching a live (steady
-  WebSocket traffic), it stays up; it's only idle periods between sessions
-  that trigger this.
-- **Ephemeral filesystem:** Render wipes local file changes on every
-  restart/redeploy/spin-down. This app stores comments/leads as JSON files
-  on disk, so **that history resets** whenever the free service restarts —
-  export to CSV/Excel before you're done with a session if you want to
-  keep it. (A paid Render plan can attach a persistent disk to avoid this;
-  swapping in a real database, per the Future Improvements section below,
-  is the more durable fix either way.)
-- No credit card is required for this path, and both services include free
-  HTTPS on their `onrender.com` subdomain.
-
----
-
+For manual setup, environment variables, local commands and the full smoke-test checklist, follow [DEPLOYMENT.md](DEPLOYMENT.md).
 ## Example configuration (`backend/.env`)
 
 ```env
