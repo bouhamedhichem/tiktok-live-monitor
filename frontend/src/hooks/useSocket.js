@@ -87,8 +87,8 @@ export function useSocket(authToken = '') {
     };
   }, [pushLog, authToken]);
 
-  const connectRoom = useCallback((username, keywords) => {
-    socketRef.current?.emit('connect-room', { username, keywords });
+  const connectRoom = useCallback((username, keywords, consent) => {
+    socketRef.current?.emit('connect-room', { username, keywords, consent });
   }, []);
   const pause = useCallback(() => socketRef.current?.emit('pause'), []);
   const resume = useCallback(() => socketRef.current?.emit('resume'), []);
