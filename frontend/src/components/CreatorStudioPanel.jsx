@@ -27,7 +27,7 @@ export default function CreatorStudioPanel() {
     let active = true;
     fetchJson('/api/creator/briefs')
       .then((result) => { if (active) setHistory(result.briefs || []); })
-      .catch(() => {})
+      .catch((requestError) => { if (active) setError(requestError.message || 'Unable to load saved creator briefs.'); })
       .finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; };
   }, []);
@@ -64,7 +64,7 @@ export default function CreatorStudioPanel() {
     setObjective(item.objective);
     setDuration(String(item.duration));
     setFootageSource(item.footageSource);
-    setRightsConfirmed(true);
+    setRightsConfirmed(false);
     setBrief(item.brief);
     setModel(item.model);
     setError('');
