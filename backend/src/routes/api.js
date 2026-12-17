@@ -8,6 +8,7 @@ const { createAuthenticator } = require('../middleware/authenticate');
 const { createToken, authenticateCredentials } = require('../services/authService');
 const { buildOverview } = require('../services/analyticsService');
 const { generateInsights } = require('../services/aiInsightsService');
+const { generateCreatorBrief, validateBriefInput } = require('../services/creatorStudioService');
 
 function normalizeKeywords(value) {
   if (!Array.isArray(value) || value.length > 50) return null;
@@ -146,6 +147,33 @@ function buildRouter(monitor) {
     } catch (error) {
       logger.error(`AI insights request failed: ${error.message}`);
       return res.status(502).json({ error: 'AI insights are temporarily unavailable. Please try again later.' });
+    }
+  });
+
+  router.post('/creator/brief', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!config.ai.apiKey) {
+      return res.status(503).json({ error: 'AI Creator Studio is not configured. Set OPENAI_API_KEY on the backend service.' });
+    }
+
+    const validated = validateBriefInput(req.body);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+
+    const userId = req.user.id;
+    const now = Date.now();
+    const previous = aiRequestTimes.get(userId) || 0;
+    if (now - previous < 60000) {
+      res.set('Retry-After', String(Math.ceil((60000 - (now - previous)) / 1000)));
+      return res.status(429).json({ error: 'AI generation is limited to one request per minute.' });
+    }
+
+    aiRequestTimes.set(userId, now);
+    try {
+      const result = await generateCreatorBrief(validated.value, config.ai);
+      return res.json(result);
+    } catch (error) {
+      logger.error(`Creator Studio generation failed: ${error.message}`);
+      return res.status(502).json({ error: 'Creator Studio is temporarily unavailable. Please try again later.' });
     }
   });
 
