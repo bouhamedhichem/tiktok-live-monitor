@@ -58,6 +58,7 @@ test('production server boots with secure configuration and serves authenticated
 
   let unauthenticatedSocket;
   let authenticatedSocket;
+  let integrationStorage;
   t.after(async () => {
     unauthenticatedSocket?.disconnect();
     authenticatedSocket?.disconnect();
@@ -67,6 +68,7 @@ test('production server boots with secure configuration and serves authenticated
       await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 3000))]);
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
     }
+    if (integrationStorage) await integrationStorage.close().catch(() => {});
   });
 
   const health = await waitForHealth(baseUrl, child);
@@ -103,7 +105,8 @@ test('production server boots with secure configuration and serves authenticated
   assert.equal(creatorHistory.status, 200);
   assert.deepEqual((await creatorHistory.json()).briefs, []);
 
-  const storage = require('../src/services/storageService');
+  integrationStorage = require('../src/services/storageService');
+  const storage = integrationStorage;
   await storage.initialize();
   const timestamp = new Date().toISOString();
   const comment = {
