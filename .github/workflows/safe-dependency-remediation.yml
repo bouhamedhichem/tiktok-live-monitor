@@ -33,7 +33,9 @@ jobs:
         run: npm ci && npm test
       - name: Apply non-breaking frontend dependency security updates
         working-directory: frontend
-        run: npm audit fix || true
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm audit fix || true
       - name: Verify frontend install and production build
         working-directory: frontend
         run: npm ci && npm run build
