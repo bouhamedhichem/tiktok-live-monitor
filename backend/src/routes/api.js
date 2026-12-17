@@ -52,6 +52,11 @@ function buildRouter(monitor) {
 
   router.use(createAuthenticator(config));
 
+  router.get('/auth/me', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ user: { email: req.user.id, role: req.user.role } });
+  });
+
   router.get('/comments', (req, res) => {
     res.json(storage.getComments());
   });
