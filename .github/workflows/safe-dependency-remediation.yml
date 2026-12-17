@@ -46,4 +46,4 @@ jobs:
             exit 0
           fi
           git commit -m "security(deps): apply non-breaking npm audit fixes"
-          git push --force-with-lease origin security/npm-audit-remediation
+          git push --force origin security/npm-audit-remediation
