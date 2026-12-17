@@ -26,7 +26,12 @@ function buildRouter(monitor) {
   const aiRequestTimes = new Map();
 
   router.get('/health', (req, res) => {
-    res.json({ ok: true });
+    const persistence = storage.health();
+    const ready = process.env.NODE_ENV !== 'production' || (persistence.enabled && persistence.writeQueueHealthy);
+    res.status(ready ? 200 : 503).json({
+      ok: ready,
+      persistence: persistence.enabled ? 'postgres' : 'json',
+    });
   });
 
   router.get('/auth/config', (req, res) => {
