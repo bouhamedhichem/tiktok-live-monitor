@@ -15,11 +15,18 @@ if (process.env.NODE_ENV === 'production' && !config.consentRequired) {
   throw new Error('Production deployments must keep CONSENT_REQUIRED enabled.');
 }
 if (process.env.NODE_ENV === 'production') {
-  try {
-    const origin = new URL(config.corsOrigin);
-    if (origin.protocol !== 'https:' || origin.origin === 'null') throw new Error('invalid origin');
-  } catch {
-    throw new Error('Production CORS_ORIGIN must be a valid HTTPS origin.');
+  if (!config.corsOrigin.length) {
+    throw new Error('Production CORS_ORIGIN must contain at least one HTTPS origin.');
+  }
+  for (const configuredOrigin of config.corsOrigin) {
+    try {
+      const origin = new URL(configuredOrigin);
+      if (origin.protocol !== 'https:' || origin.origin === 'null' || origin.origin !== configuredOrigin) {
+        throw new Error('invalid origin');
+      }
+    } catch {
+      throw new Error('Every production CORS_ORIGIN entry must be a valid HTTPS origin.');
+    }
   }
 }
 
@@ -43,7 +50,11 @@ app.use((req, res, next) => {
   if (config.auth.enabled) res.setHeader('Cache-Control', 'no-store');
   next();
 });
-app.use(cors({ origin: config.corsOrigin, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] }));
+app.use(cors({
+  origin: config.corsOrigin,
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 app.use(express.json({ limit: '32kb' }));
 
 const monitor = new TikTokMonitor();
