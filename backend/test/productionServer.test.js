@@ -164,15 +164,17 @@ test('production server boots with secure configuration and serves authenticated
   assert.equal(me.status, 200);
   assert.deepEqual((await me.json()).user, { email: 'admin@example.test', role: 'admin' });
 
-  const aiNotConfigured = await fetch(baseUrl + '/api/ai/insights', {
+  const freeInsights = await fetch(baseUrl + '/api/ai/insights', {
     method: 'POST',
     headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
     body: '{}',
   });
-  assert.equal(aiNotConfigured.status, 503);
-  assert.match((await aiNotConfigured.json()).error, /OPENAI_API_KEY/);
+  assert.equal(freeInsights.status, 200);
+  const freeInsightPayload = await freeInsights.json();
+  assert.equal(freeInsightPayload.mode, 'free');
+  assert.equal(freeInsightPayload.model, 'TIKSCOPE Free Analytics Engine');
 
-  const creatorNotConfigured = await fetch(baseUrl + '/api/creator/brief', {
+  const freeCreatorBrief = await fetch(baseUrl + '/api/creator/brief', {
     method: 'POST',
     headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -183,8 +185,20 @@ test('production server boots with secure configuration and serves authenticated
       rightsConfirmed: true,
     }),
   });
-  assert.equal(creatorNotConfigured.status, 503);
-  assert.match((await creatorNotConfigured.json()).error, /OPENAI_API_KEY/);
+  assert.equal(freeCreatorBrief.status, 200);
+  const freeCreatorPayload = await freeCreatorBrief.json();
+  assert.equal(freeCreatorPayload.mode, 'free');
+  assert.equal(freeCreatorPayload.model, 'TIKSCOPE Free Creator Engine');
+  assert.ok(freeCreatorPayload.id);
+  const savedCreatorBriefs = await fetch(baseUrl + '/api/creator/briefs', {
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  assert.ok((await savedCreatorBriefs.json()).briefs.some((item) => item.id === freeCreatorPayload.id));
+  const deleteCreatorBrief = await fetch(baseUrl + `/api/creator/briefs/${freeCreatorPayload.id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  assert.equal(deleteCreatorBrief.status, 200);
 
   unauthenticatedSocket = io(baseUrl, {
     transports: ['websocket'],
