@@ -48,6 +48,15 @@ module.exports = {
 
   logLevel: process.env.LOG_LEVEL || 'info',
 
+  auth: {
+    enabled: process.env.AUTH_ENABLED
+      ? process.env.AUTH_ENABLED.toLowerCase() === 'true'
+      : process.env.NODE_ENV === 'production',
+    adminEmail: process.env.ADMIN_EMAIL || '',
+    adminPassword: process.env.ADMIN_PASSWORD || '',
+    tokenSecret: process.env.AUTH_TOKEN_SECRET || '',
+  },
+
   paths: {
     dataDir: require('path').join(__dirname, '..', 'data'),
     exportsDir: require('path').join(__dirname, '..', 'data', 'exports'),
