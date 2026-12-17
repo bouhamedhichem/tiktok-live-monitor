@@ -97,6 +97,12 @@ test('production server boots with secure configuration and serves authenticated
   const session = await login.json();
   assert.ok(session.token);
 
+  const creatorHistory = await fetch(baseUrl + '/api/creator/briefs', {
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  assert.equal(creatorHistory.status, 200);
+  assert.deepEqual((await creatorHistory.json()).briefs, []);
+
   const me = await fetch(baseUrl + '/api/auth/me', {
     headers: { Authorization: `Bearer ${session.token}` },
   });
