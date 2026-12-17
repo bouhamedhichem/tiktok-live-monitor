@@ -1,6 +1,6 @@
 # TIKSCOPE AI — Implementation and Modernization Plan
 
-**Status:** Planning baseline committed; characterization tests and CI baseline added; application feature implementation pending  
+**Status:** Foundation implementation in progress; baseline CI passed; secure single-admin authentication slice added; multi-user and data platform remain pending  
 **Target:** Responsive web application  
 **Design direction:** Cinematic dark, premium SaaS  
 **Repository:** `bouhamedhichem/tiktok-live-monitor`  
@@ -12,10 +12,12 @@
 |---|---|---|
 | Isolated modernization branch | Complete | `feat/tikscope-ai-modernization` |
 | Initial architecture, threat and design documents | Complete | `docs/architecture`, `docs/security`, `docs/design` |
-| Characterization tests for extraction and input parsing | Added; execution pending | `backend/test/extraction-and-input.test.js` |
+| Characterization tests for extraction and input parsing | Added | `backend/test/extraction-and-input.test.js` |
 | Backend test command | Added | `backend/package.json` |
 | CI baseline for backend tests and frontend build | Passed on GitHub Actions run #1 | `.github/workflows/quality-gates.yml` — [run #1](https://github.com/bouhamedhichem/tiktok-live-monitor/actions/runs/50140979647) |
-| Authentication, PostgreSQL and feature modules | Not started | Planned below |
+| Single-admin REST and Socket.IO authentication | Implemented; latest CI validation pending | `backend/src/services/authService.js`, `backend/src/middleware/authenticate.js`, `backend/src/routes/api.js`, `backend/src/websocket/index.js` |
+| Cinematic sign-in screen and authenticated frontend bootstrap | Implemented; latest CI validation pending | `frontend/src/components/AuthScreen.jsx`, `frontend/src/App.jsx` |
+| PostgreSQL, multi-user workspaces, RBAC and product modules | Not started | Planned below |
 
 Do not treat added tests or a configured workflow as passing validation. Record actual workflow results after GitHub Actions executes them.
 
@@ -206,3 +208,14 @@ Every tenant-owned entity must have an explicit workspace relationship. Cross-wo
 ## 11. Definition of done
 
 A module is done only when its behavior is implemented against real contracts, tenant access is enforced, tests pass, failure states are visible, privacy controls exist where needed, UI is responsive and accessible, documentation is current, and the exact validation evidence is recorded.
+
+
+## 12. Implemented foundation slice — 2026-12-17
+
+- Added signed HMAC-SHA-256 bearer sessions with eight-hour expiry, production configuration validation, constant-time credential comparison and per-IP login throttling.
+- Protected REST routes after public health/auth bootstrap routes; added authenticated identity endpoint.
+- Required authentication during Socket.IO handshake in production before sending bootstrap data or accepting monitor commands.
+- Added a cinematic sign-in screen, sign-out, session-scoped browser token handling and authenticated CSV/XLSX download requests.
+- Added API-level authentication tests and token-service tests; CI outcome must be recorded from the exact latest commit before claiming this slice passes.
+- This is a single configured administrator, not multi-user identity, tenant isolation or granular RBAC. The token storage and password configuration are transitional and documented in `docs/security/AUTHENTICATION_DEPLOYMENT.md`.
+- The existing JSON persistence, shared monitor instance and global Socket.IO event broadcast are still not suitable for multi-tenant production use. PostgreSQL and workspace-scoped events are blocking requirements for the full product.
