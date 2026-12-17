@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { API_BASE } from '../services/apiBase.js';
+import { fetchJson } from '../services/api.js';
 
 const MAX_LOG_LINES = 200;
 
@@ -96,6 +97,17 @@ export function useSocket(authToken = '') {
   const updateKeywords = useCallback((keywords) => socketRef.current?.emit('update-keywords', keywords), []);
   const clearData = useCallback(() => socketRef.current?.emit('clear-data'), []);
 
+  const updateLead = useCallback(async (phoneNumber, updates) => {
+    const result = await fetchJson(`/api/leads/${encodeURIComponent(phoneNumber)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    });
+    setLeads((previous) => previous.map((lead) =>
+      lead.phoneNumber === phoneNumber ? result.lead : lead
+    ));
+    return result.lead;
+  }, []);
+
   return {
     socketConnected,
     state,
@@ -109,5 +121,6 @@ export function useSocket(authToken = '') {
     disconnectRoom,
     updateKeywords,
     clearData,
+    updateLead,
   };
 }
