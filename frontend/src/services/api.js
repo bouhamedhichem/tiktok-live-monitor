@@ -1,39 +1,47 @@
-// Both the API base and the Socket.IO base default to the same local
-// backend. Override with a .env file (VITE_API_URL) when deploying the
-// frontend separately from the backend. Some hosts expose a linked
-// service's address as a bare hostname rather than a full URL, so we
-// add https:// if the scheme is missing.
-function normalizeApiBase(value) {
-  if (!value) return 'http://localhost:4000';
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+import { API_BASE } from './apiBase.js';
+
+const TOKEN_KEY = 'tikscope_session';
+
+export function getAuthToken() {
+  return sessionStorage.getItem(TOKEN_KEY) || '';
 }
 
-export const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL);
-
-/**
- * Triggers a browser download for one of the backend's export endpoints
- * (GET /api/export/:type/:format) without needing an extra HTTP library —
- * the backend already sets Content-Disposition, so a plain navigation
- * to the URL is enough to prompt a save-as/download.
- */
-export function downloadExport(type, format) {
-  const url = `${API_BASE}/api/export/${type}/${format}`;
-  const link = document.createElement('a');
-  link.href = url;
-  link.rel = 'noopener';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+export function setAuthToken(token) {
+  sessionStorage.setItem(TOKEN_KEY, token);
 }
 
-export async function fetchJson(path, options) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+export function clearAuthToken() {
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+export async function fetchJson(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  const token = getAuthToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || `Request failed (${res.status})`);
   }
   return res.json();
+}
+
+export async function downloadExport(type, format) {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/api/export/${encodeURIComponent(type)}/${encodeURIComponent(format)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || `Export failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = `${type}.${format === 'xlsx' ? 'xlsx' : 'csv'}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
 }
