@@ -59,13 +59,17 @@ async function initialize() {
 }
 
 async function loadSnapshot() {
-  const [comments, leads] = await Promise.all([
+  const [comments, leads, creatorBriefs] = await Promise.all([
     sql`SELECT payload FROM comments ORDER BY timestamp ASC`,
     sql`SELECT payload FROM leads ORDER BY first_seen ASC`,
+    sql`SELECT brief_id AS id, actor_user_id AS "userId", created_at AS "createdAt", topic, objective,
+      duration_seconds AS duration, footage_source AS "footageSource", brief, model
+      FROM creator_briefs ORDER BY created_at DESC`,
   ]);
   return {
     comments: comments.map((row) => row.payload),
     leads: leads.map((row) => row.payload),
+    creatorBriefs: creatorBriefs.map((row) => ({ ...row, duration: Number(row.duration) })),
   };
 }
 
@@ -105,6 +109,19 @@ function persistLead(lead) {
     ON CONFLICT (phone_number) DO UPDATE SET last_seen = EXCLUDED.last_seen, payload = EXCLUDED.payload`);
 }
 
+function persistCreatorBrief(item) {
+  if (!sql) return Promise.resolve();
+  return enqueueStrict(() => sql`INSERT INTO creator_briefs
+    (brief_id, actor_user_id, created_at, topic, objective, duration_seconds, footage_source, brief, model)
+    VALUES (${item.id}, ${item.userId}, ${item.createdAt}, ${item.topic}, ${item.objective},
+      ${item.duration}, ${item.footageSource}, ${item.brief}, ${item.model})`);
+}
+
+function removeCreatorBrief(id, userId) {
+  if (!sql) return Promise.resolve();
+  return enqueueStrict(() => sql`DELETE FROM creator_briefs WHERE brief_id = ${id} AND actor_user_id = ${userId}`);
+}
+
 function removeLead(phoneNumber) {
   if (!sql) return Promise.resolve();
   return enqueue(() => sql`DELETE FROM leads WHERE phone_number = ${phoneNumber}`);
@@ -117,8 +134,8 @@ function clear(kind) {
   return enqueue(() => sql`TRUNCATE TABLE comments, leads`);
 }
 
-async function importSnapshot(comments, leads) {
-  if (!sql || (!comments.length && !leads.length)) return;
+async function importSnapshot(comments, leads, creatorBriefs = []) {
+  if (!sql || (!comments.length && !leads.length && !creatorBriefs.length)) return;
   await sql.begin(async (transaction) => {
     for (const comment of comments) {
       await transaction`INSERT INTO comments (id, user_id, text, timestamp, payload)
@@ -129,6 +146,13 @@ async function importSnapshot(comments, leads) {
       await transaction`INSERT INTO leads (phone_number, first_seen, last_seen, payload)
         VALUES (${lead.phoneNumber}, ${lead.firstSeen || lead.timestamp}, ${lead.lastSeen || lead.timestamp}, ${sql.json(lead)})
         ON CONFLICT (phone_number) DO NOTHING`;
+    }
+    for (const item of creatorBriefs) {
+      await transaction`INSERT INTO creator_briefs
+        (brief_id, actor_user_id, created_at, topic, objective, duration_seconds, footage_source, brief, model)
+        VALUES (${item.id}, ${item.userId}, ${item.createdAt}, ${item.topic}, ${item.objective},
+          ${item.duration}, ${item.footageSource}, ${item.brief}, ${item.model})
+        ON CONFLICT (brief_id) DO NOTHING`;
     }
   });
 }
@@ -157,4 +181,4 @@ function health() {
   return { enabled: isEnabled(), writeQueueHealthy: !lastWriteError };
 }
 
-module.exports = { initialize, loadSnapshot, isEnabled, recordConsent, persistComment, persistLead, removeLead, clear, importSnapshot, flush, close, health };
+module.exports = { initialize, loadSnapshot, isEnabled, recordConsent, persistComment, persistLead, persistCreatorBrief, removeCreatorBrief, removeLead, clear, importSnapshot, flush, close, health };
