@@ -45,5 +45,5 @@ test('generates a complete rights-aware creator brief without paid provider cred
   assert.equal(result.model, 'TIKSCOPE Free Creator Engine');
   assert.match(result.brief, /SHOT-BY-SHOT PLAN/);
   assert.match(result.brief, /ORIGINAL VOICEOVER DRAFT/);
-  assert.match(result.brief, /rights-cleared audio only/);
+  assert.match(result.brief, /public-domain audio only/);
 });
