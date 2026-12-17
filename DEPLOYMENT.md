@@ -84,11 +84,11 @@ Never commit credentials or paste them into issue comments.
 
 ## Optional AI insights
 
-To enable the AI insights panel, add `OPENAI_API_KEY` manually in the backend service's Render Dashboard → Environment. It is intentionally not a required Blueprint input. The default model is `gpt-6.3-astra`; override it with `OPENAI_MODEL` if needed. The API key remains server-side. The insights endpoint sends aggregate counts, categorized keyword totals and minute-level activity only; it does not send usernames, comment text, phone numbers or lead notes. Creator Studio accepts a short topic brief and requires an explicit rights confirmation for original, licensed or public-domain footage. Responses are requested with provider storage disabled. AI requests are rate-limited to one per minute per administrator. Generated Creator Studio briefs are not persisted as projects yet. OpenAI API usage is billed separately from ChatGPT plans; review current API pricing before enabling it.
+To enable the AI insights panel, add `OPENAI_API_KEY` manually in the backend service's Render Dashboard → Environment. It is intentionally not a required Blueprint input. The default model is `gpt-6.3-astra`; override it with `OPENAI_MODEL` if needed. The API key remains server-side. The insights endpoint sends aggregate counts, categorized keyword totals and minute-level activity only; it does not send usernames, comment text, phone numbers or lead notes. Creator Studio accepts a short topic brief and requires an explicit rights confirmation for original, licensed or public-domain footage. Generated briefs are persisted per authenticated administrator and can be reopened or deleted from the dashboard. Responses are requested with provider storage disabled. AI requests are rate-limited to one per minute per administrator. OpenAI API usage is billed separately from ChatGPT plans; review current API pricing before enabling it.
 
 ## Persistence, migration and recovery
 
-Production requires PostgreSQL. The API applies versioned SQL migrations before opening its HTTP listener, loads comments and leads into the in-process cache, serializes database writes, and flushes pending writes during graceful shutdown. On first initialization, existing local JSON records are imported into an empty database without overwriting existing rows. The legacy JSON files are retained for local development only.
+Production requires PostgreSQL. The API applies versioned SQL migrations before opening its HTTP listener, loads comments, leads and saved Creator Studio briefs into the in-process cache, serializes database writes, and flushes pending writes during graceful shutdown. On first initialization, existing local JSON comments and leads are imported into an empty database without overwriting existing rows. The legacy JSON files are retained for local development only. Monitoring authorization and privacy-notice acknowledgements are recorded in an append-only audit table before a LIVE connection is started.
 
 Use the provider's automated backup and point-in-time recovery features where available. Before a release, verify a logical backup and restore into a separate database. Example manual backup/restore commands (run from a trusted machine with PostgreSQL client tools installed):
 
@@ -98,7 +98,7 @@ $env:RESTORE_DATABASE_URL = "postgresql://..."
 pg_restore --clean --if-exists --no-owner --dbname=$env:RESTORE_DATABASE_URL tikscope-backup.dump
 ```
 
-The current release is still a single-admin, single-monitor deployment. Workspace/tenant isolation, multi-user RBAC, durable consent/audit records, persisted Creator Studio project history, and a verified operational backup/restore drill remain outstanding.
+The current release is still a single-admin, single-monitor deployment. Workspace/tenant isolation, multi-user RBAC, a full video rendering/editing/export pipeline, and a verified operational backup/restore drill remain outstanding.
 
 The TikTok LIVE connector is unofficial and may break when TikTok changes its services. Only monitor accounts/rooms you own or are explicitly authorized to monitor. A public comment is not consent to store a phone number for marketing or contact the commenter.
 
@@ -137,5 +137,6 @@ The script checks the health endpoint, production authentication flag, unauthent
 - [ ] Socket.IO events are tested only against an authorized test room.
 - [ ] CORS allows the deployed frontend origin and rejects unrelated origins.
 - [ ] Export endpoints work and downloaded files open correctly.
-- [ ] Persistence limitations are accepted until PostgreSQL is deployed.
+- [ ] PostgreSQL migrations complete and production health reports `persistence: postgres`.
+- [ ] A backup is created and a restore is verified in a separate database before storing real customer records.
 - [ ] Dependency audit has no unresolved high/critical findings before public production use.
