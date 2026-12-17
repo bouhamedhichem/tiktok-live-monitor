@@ -42,6 +42,7 @@ if (config.auth.enabled) {
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', config.trustProxyHops);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
