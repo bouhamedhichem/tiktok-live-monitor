@@ -4,6 +4,7 @@ import AuthScreen from './components/AuthScreen.jsx';
 import ConnectionPanel from './components/ConnectionPanel.jsx';
 import LiveFeed from './components/LiveFeed.jsx';
 import LeadsTable from './components/LeadsTable.jsx';
+import LiveAnalyticsPanel from './components/LiveAnalyticsPanel.jsx';
 import { useSocket } from './hooks/useSocket.js';
 import { clearAuthToken, fetchJson, getAuthToken, setAuthToken } from './services/api.js';
 
@@ -20,6 +21,7 @@ function Dashboard({ token, onLogout }) {
       <div className="app-body">
         <ConnectionPanel state={state} comments={comments} leads={leads} logs={logs} liveSince={liveSince} actions={actions} />
         <main className="main-content">
+          <LiveAnalyticsPanel commentsVersion={comments.length} />
           <div className="panes">
             <LiveFeed comments={comments} />
             <LeadsTable leads={leads} />
