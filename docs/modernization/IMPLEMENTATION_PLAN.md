@@ -12,12 +12,14 @@
 |---|---|---|
 | Isolated modernization branch | Complete | `feat/tikscope-ai-modernization` |
 | Initial architecture, threat and design documents | Complete | `docs/architecture`, `docs/security`, `docs/design` |
-| Characterization tests for extraction and input parsing | Added | `backend/test/extraction-and-input.test.js` |
+| Characterization and authentication API tests | Passed in GitHub Actions | `backend/test/extraction-and-input.test.js`, `backend/test/authService.test.js`, `backend/test/authApi.test.js` |
 | Backend test command | Added | `backend/package.json` |
-| CI baseline for backend tests and frontend build | Passed on GitHub Actions run #1 | `.github/workflows/quality-gates.yml` — [run #1](https://github.com/bouhamedhichem/tiktok-live-monitor/actions/runs/50140979647) |
-| Single-admin REST and Socket.IO authentication | Implemented; latest CI validation pending | `backend/src/services/authService.js`, `backend/src/middleware/authenticate.js`, `backend/src/routes/api.js`, `backend/src/websocket/index.js` |
-| Cinematic sign-in screen and authenticated frontend bootstrap | Implemented; latest CI validation pending | `frontend/src/components/AuthScreen.jsx`, `frontend/src/App.jsx` |
-| PostgreSQL, multi-user workspaces, RBAC and product modules | Not started | Planned below |
+| CI baseline for backend tests and frontend build | Passed after authentication and consent changes | [GitHub Actions run](https://github.com/bouhamedhichem/tiktok-live-monitor/actions/runs/50142125908) |
+| Single-admin REST and Socket.IO authentication | Implemented; backend tests passed | `backend/src/services/authService.js`, `backend/src/middleware/authenticate.js`, `backend/src/routes/api.js`, `backend/src/websocket/index.js` |
+| Cinematic sign-in screen and authenticated frontend bootstrap | Implemented; frontend production build passed | `frontend/src/components/AuthScreen.jsx`, `frontend/src/App.jsx` |
+| Production consent acknowledgement gate | Implemented for room connection; acknowledgement is logged, not yet stored as a durable consent record | `backend/src/websocket/index.js`, `frontend/src/components/ConnectionPanel.jsx` |
+| Render production auth secrets and tracked frontend env cleanup | Implemented on branch; env file contained only the public API URL | `render.yaml`; `frontend/.env` removed |
+| PostgreSQL, multi-user workspaces, granular RBAC and product modules | Not started | Planned below |
 
 Do not treat added tests or a configured workflow as passing validation. Record actual workflow results after GitHub Actions executes them.
 
@@ -216,6 +218,8 @@ A module is done only when its behavior is implemented against real contracts, t
 - Protected REST routes after public health/auth bootstrap routes; added authenticated identity endpoint.
 - Required authentication during Socket.IO handshake in production before sending bootstrap data or accepting monitor commands.
 - Added a cinematic sign-in screen, sign-out, session-scoped browser token handling and authenticated CSV/XLSX download requests.
-- Added API-level authentication tests and token-service tests; CI outcome must be recorded from the exact latest commit before claiming this slice passes.
+- Added a production-only room authorization/privacy acknowledgement gate and visible confirmation in the connection panel.
+- Removed the tracked frontend/.env file after verifying it contained only the public backend URL, not an API credential. Production secrets are documented as unsynced Render environment variables.
+- Added API-level authentication tests, token-service tests and Socket.IO handshake authorization tests. Backend tests and frontend production build passed in [GitHub Actions run](https://github.com/bouhamedhichem/tiktok-live-monitor/actions/runs/50142125908).
 - This is a single configured administrator, not multi-user identity, tenant isolation or granular RBAC. The token storage and password configuration are transitional and documented in `docs/security/AUTHENTICATION_DEPLOYMENT.md`.
 - The existing JSON persistence, shared monitor instance and global Socket.IO event broadcast are still not suitable for multi-tenant production use. PostgreSQL and workspace-scoped events are blocking requirements for the full product.
