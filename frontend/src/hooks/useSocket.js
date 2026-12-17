@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { API_BASE } from '../services/api';
+import { API_BASE } from '../services/apiBase.js';
 
 const MAX_LOG_LINES = 200;
 
@@ -11,7 +11,7 @@ const MAX_LOG_LINES = 200;
  *
  * Kept as one hook so App.jsx stays a thin layout component.
  */
-export function useSocket() {
+export function useSocket(authToken = '') {
   const socketRef = useRef(null);
   const [socketConnected, setSocketConnected] = useState(false);
   const [state, setState] = useState({ status: 'idle', username: null, paused: false, keywords: [] });
@@ -28,7 +28,7 @@ export function useSocket() {
   }, []);
 
   useEffect(() => {
-    const socket = io(API_BASE, { transports: ['websocket', 'polling'] });
+    const socket = io(API_BASE, { transports: ['websocket', 'polling'], auth: authToken ? { token: authToken } : {} });
     socketRef.current = socket;
 
     socket.on('connect', () => {
@@ -85,7 +85,7 @@ export function useSocket() {
     return () => {
       socket.disconnect();
     };
-  }, [pushLog]);
+  }, [pushLog, authToken]);
 
   const connectRoom = useCallback((username, keywords) => {
     socketRef.current?.emit('connect-room', { username, keywords });
