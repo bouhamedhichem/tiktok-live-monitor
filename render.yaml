@@ -30,8 +30,6 @@ services:
           type: web
           name: tikscope-web
           envVarKey: RENDER_EXTERNAL_URL
-      - key: OPENAI_API_KEY
-        sync: false
       - key: OPENAI_MODEL
         value: gpt-6.3-astra
       - key: DEFAULT_KEYWORDS
