@@ -1,12 +1,8 @@
 # TIKSCOPE AI — TikTok LIVE Intelligence
 
-TIKSCOPE AI is evolving from a real-time dashboard into a creator intelligence workspace. The current working slice connects to a public **TikTok LIVE** room, streams
-in every public comment as it arrives, flags comments that contain a phone
-number, an @mention, or a custom keyword, and lets you search, filter, sort,
-and export everything to CSV/Excel — all through a modern, dark/light-mode
-web dashboard.
+TIKSCOPE AI is evolving from a real-time dashboard into a creator intelligence workspace. The current working slice connects to an authorized **TikTok LIVE** room, streams comments in real time, flags phone-like sequences, @mentions and custom keywords, and provides secure single-admin access, descriptive audience analytics, a lead CRM pipeline, searchable records and CSV/XLSX exports through a cinematic dark/light web dashboard.
 
-![status](https://img.shields.io/badge/status-portfolio--ready-2dd4bf)
+![status](https://img.shields.io/badge/status-foundation--validated-2dd4bf)
 
 ---
 
@@ -71,6 +67,12 @@ of them too — it's part of using the tool responsibly, not boilerplate.
 - 📝 **Structured logging** (Winston) to console + rotating log files, plus
   a live event log panel in the dashboard
 - 🌗 **Dark and light mode**, persisted across sessions
+- 📊 **Descriptive LIVE analytics** — activity timeline, unique authors,
+  top keywords and engagement volume (not AI-generated sentiment claims)
+- 🔐 **Secure workspace** — signed expiring sessions, protected REST and
+  Socket.IO access, login throttling and production consent acknowledgement
+- 🗂️ **Lead CRM pipeline** — new/contacted/qualified/converted/archived
+  stages, internal notes, tags and searchable lead records
 - 📱 **Responsive layout** — sidebar collapses to a stacked layout on
   narrow screens
 
@@ -80,14 +82,14 @@ of them too — it's part of using the tool responsibly, not boilerplate.
 
 ```
 tiktok-live-monitor/
-├── backend/                    Node.js + Express + Socket.IO
+├── backend/                    Node.js 22 + Express + Socket.IO
 │   ├── src/
 │   │   ├── config/             Centralized env-based configuration
 │   │   ├── services/
 │   │   │   ├── tiktokService.js      Connects to TikTok LIVE, emits events
 │   │   │   ├── extractionService.js  Phone/keyword/@mention detection
 │   │   │   ├── storageService.js     JSON-file persistence + dedupe
-│   │   │   ├── exportService.js      CSV / Excel export
+│   │   │   ├── exportService.js      CSV / XLSX generation without ExcelJS
 │   │   │   └── logger.js             Winston logger (console + files)
 │   │   ├── websocket/           Socket.IO event wiring
 │   │   ├── routes/              REST API (health, data, exports, config)
@@ -128,7 +130,7 @@ Swapping in SQLite/Postgres later only touches `storageService.js`.
 
 ## Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 22.12.0 or newer and npm
 - A TikTok account that is currently LIVE (yours, or one you're authorized
   to monitor) to test against
 
