@@ -86,7 +86,7 @@ export default function CreatorStudioPanel() {
           <span className="creator-studio-icon"><Clapperboard size={16} /></span>
           <div>
             <h2>Creator Studio</h2>
-            <p>Original vertical-video concepts, scripts and shot lists</p>
+            <p>Free original vertical-video plans, scripts and shot lists</p>
           </div>
         </div>
         <span className="creator-studio-format">9:16 · SHORT-FORM</span>
