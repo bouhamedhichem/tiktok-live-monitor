@@ -14,6 +14,9 @@ function normalizeOrigins(value) {
 
 module.exports = {
   port: parseInt(process.env.PORT, 10) || 4000,
+  trustProxyHops: Number.isInteger(Number(process.env.TRUST_PROXY_HOPS))
+    ? Math.max(0, Math.min(3, Number(process.env.TRUST_PROXY_HOPS)))
+    : (process.env.NODE_ENV === 'production' ? 1 : 0),
   corsOrigin: normalizeOrigins(process.env.CORS_ORIGIN),
 
   defaultUsername: process.env.DEFAULT_TIKTOK_USERNAME || '',
