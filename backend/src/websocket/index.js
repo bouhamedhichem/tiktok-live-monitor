@@ -4,6 +4,13 @@ const logger = require('../services/logger');
 const storage = require('../services/storageService');
 const { authenticateSocket } = require('../middleware/authenticate');
 
+function normalizeKeywords(keywords) {
+  if (!Array.isArray(keywords) || keywords.length > 50) return null;
+  const normalized = keywords.map((word) => typeof word === 'string' ? word.trim().toLowerCase() : '');
+  if (normalized.some((word) => !word || word.length > 64)) return null;
+  return [...new Set(normalized)];
+}
+
 function attachWebSocket(httpServer, monitor) {
   const io = new Server(httpServer, {
     cors: { origin: config.corsOrigin, methods: ['GET', 'POST'] },
@@ -41,7 +48,14 @@ function attachWebSocket(httpServer, monitor) {
           acknowledgedAt: new Date().toISOString(),
         });
       }
-      if (Array.isArray(keywords)) monitor.setKeywords(keywords);
+      if (keywords !== undefined) {
+        const normalizedKeywords = normalizeKeywords(keywords);
+        if (!normalizedKeywords) {
+          socket.emit('status', { status: 'error', message: 'Keywords must contain at most 50 non-empty strings of 64 characters or fewer.' });
+          return;
+        }
+        monitor.setKeywords(normalizedKeywords);
+      }
       try {
         await monitor.connect(username);
       } catch {}
@@ -51,10 +65,12 @@ function attachWebSocket(httpServer, monitor) {
     socket.on('resume', () => monitor.resume());
     socket.on('disconnect-room', () => monitor.disconnect());
     socket.on('update-keywords', (keywords) => {
-      if (Array.isArray(keywords) && keywords.length <= 50
-        && keywords.every((word) => typeof word === 'string' && word.length <= 64)) {
-        monitor.setKeywords(keywords);
+      const normalizedKeywords = normalizeKeywords(keywords);
+      if (!normalizedKeywords) {
+        socket.emit('status', { status: 'error', message: 'Keywords must contain at most 50 non-empty strings of 64 characters or fewer.' });
+        return;
       }
+      monitor.setKeywords(normalizedKeywords);
     });
     socket.on('clear-data', () => {
       storage.clearAll();
