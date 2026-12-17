@@ -64,6 +64,10 @@ class JsonStore {
   find(predicate) {
     return this.items.find(predicate);
   }
+
+  scheduleFlush() {
+    this._scheduleFlush();
+  }
 }
 
 const commentsStore = new JsonStore(config.paths.commentsFile);
@@ -121,6 +125,7 @@ function addOrUpdateLead(lead) {
     existing.lastSeen = lead.timestamp;
     existing.mentionCount = (existing.mentionCount || 1) + 1;
     if (database.isEnabled()) database.persistLead(existing);
+    else leadsStore.scheduleFlush();
     return { lead: existing, created: false };
   }
   const created = leadsStore.add({
@@ -142,6 +147,7 @@ function updateLead(phoneNumber, updates) {
   Object.assign(lead, updates, { updatedAt: new Date().toISOString() });
   if (!Array.isArray(lead.tags)) lead.tags = [];
   if (database.isEnabled()) database.persistLead(lead);
+  else leadsStore.scheduleFlush();
   return lead;
 }
 
