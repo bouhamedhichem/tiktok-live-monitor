@@ -132,10 +132,6 @@ function buildRouter(monitor) {
 
   router.post('/ai/insights', async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    if (!config.ai.apiKey) {
-      return res.status(503).json({ error: 'AI insights are not configured. Set OPENAI_API_KEY on the backend service.' });
-    }
-
     const userId = req.user.id;
     const now = Date.now();
     const previous = aiRequestTimes.get(userId) || 0;
@@ -174,10 +170,6 @@ function buildRouter(monitor) {
 
   router.post('/creator/brief', async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    if (!config.ai.apiKey) {
-      return res.status(503).json({ error: 'AI Creator Studio is not configured. Set OPENAI_API_KEY on the backend service.' });
-    }
-
     const validated = validateBriefInput(req.body);
     if (validated.error) return res.status(400).json({ error: validated.error });
 
