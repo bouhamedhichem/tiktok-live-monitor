@@ -26,7 +26,10 @@ services:
       - key: AUTH_TOKEN_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        value: https://tikscope-web.onrender.com
+        fromService:
+          type: web
+          name: tikscope-web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: DEFAULT_KEYWORDS
         value: giveaway,discount,order,interested,price
       - key: PHONE_MIN_DIGITS
