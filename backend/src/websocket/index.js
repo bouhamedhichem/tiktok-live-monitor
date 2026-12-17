@@ -25,10 +25,21 @@ function attachWebSocket(httpServer, monitor) {
       leads: storage.getLeads(),
     });
 
-    socket.on('connect-room', async ({ username, keywords } = {}) => {
+    socket.on('connect-room', async ({ username, keywords, consent } = {}) => {
       if (!username || typeof username !== 'string' || username.length > 100) {
         socket.emit('status', { status: 'error', message: 'A valid TikTok username is required.' });
         return;
+      }
+      if (config.consentRequired && (!consent || consent.authorized !== true || consent.privacyNoticeAccepted !== true)) {
+        socket.emit('status', { status: 'error', message: 'Confirm room authorization and the privacy notice before connecting.' });
+        return;
+      }
+      if (config.consentRequired) {
+        logger.info('Monitoring authorization and privacy notice acknowledged', {
+          userId: socket.data.user.id,
+          username,
+          acknowledgedAt: new Date().toISOString(),
+        });
       }
       if (Array.isArray(keywords)) monitor.setKeywords(keywords);
       try {
