@@ -917,3 +917,60 @@ select {
   accent-color: var(--accent-lead);
 }
 .permission-confirmation span { flex: 1; }
+
+/* TIKSCOPE AI — live audience intelligence */
+.analytics-panel {
+  padding: 15px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(115deg, rgba(108, 139, 245, .055), transparent 48%), var(--bg);
+}
+.analytics-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.analytics-eyebrow { display: flex; align-items: center; gap: 6px; color: var(--accent-lead); font-size: 9px; font-weight: 700; letter-spacing: .15em; }
+.analytics-heading h2 { margin: 3px 0 0; font: 600 16px var(--font-display); letter-spacing: -.02em; }
+.analytics-refresh {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+  color: var(--text-muted); font-size: 11px; cursor: pointer;
+}
+.analytics-refresh:disabled { opacity: .55; cursor: wait; }
+.analytics-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.analytics-metric {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 10px;
+  background: var(--surface);
+}
+.analytics-metric-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; flex: 0 0 auto; }
+.analytics-metric-icon.tone-violet { color: #a5b4fc; background: rgba(129,140,248,.13); }
+.analytics-metric-icon.tone-teal { color: #5eead4; background: rgba(45,212,191,.12); }
+.analytics-metric-icon.tone-blue { color: #93c5fd; background: rgba(96,165,250,.12); }
+.analytics-metric-icon.tone-amber { color: #fcd34d; background: rgba(245,185,66,.12); }
+.analytics-metric strong { display: block; font: 600 17px var(--font-mono); line-height: 1.1; }
+.analytics-metric small { display: block; margin-top: 4px; color: var(--text-faint); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.analytics-details { display: grid; grid-template-columns: minmax(200px, 1.6fr) repeat(2, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+.analytics-chart-card, .analytics-list-card { min-width: 0; min-height: 106px; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface); }
+.analytics-card-title { display: flex; justify-content: space-between; gap: 8px; color: var(--text-muted); font-size: 10px; }
+.analytics-card-title span { color: var(--text-faint); font-size: 9px; }
+.analytics-bars { height: 48px; display: flex; align-items: end; gap: 2px; margin-top: 10px; }
+.analytics-bars span { min-width: 1px; flex: 1; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, #8b9cff, #596bd1); opacity: .85; }
+.analytics-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; color: var(--text-muted); font-size: 10px; }
+.analytics-rank span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.analytics-rank strong { color: var(--text); font-family: var(--font-mono); }
+.analytics-empty { margin: 14px 0 0; color: var(--text-faint); font-size: 10px; }
+.analytics-footnote { margin: 8px 2px 0; color: var(--text-faint); font-size: 9px; }
+.analytics-error { margin: 0 0 8px; color: var(--danger); font-size: 11px; }
+.is-spinning { animation: analytics-spin 1s linear infinite; }
+@keyframes analytics-spin { to { transform: rotate(360deg); } }
+@media (max-width: 900px) {
+  .analytics-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analytics-details { grid-template-columns: 1fr 1fr; }
+  .analytics-chart-card { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .analytics-panel { padding: 12px; }
+  .analytics-metrics { gap: 6px; }
+  .analytics-metric { padding: 8px; gap: 7px; }
+  .analytics-metric strong { font-size: 15px; }
+  .analytics-metric-icon { width: 26px; height: 26px; }
+  .analytics-details { grid-template-columns: 1fr; }
+  .analytics-chart-card { grid-column: auto; }
+}
