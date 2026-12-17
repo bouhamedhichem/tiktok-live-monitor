@@ -4,25 +4,29 @@
 
 Use Node.js **22.12.0 or newer** for both backend and frontend. The frontend uses Vite 8, which requires this supported Node.js baseline.
 
-## Render Blueprint deployment
+## $0 deployment (free-tier configuration)
 
-The repository contains a root-level `render.yaml` defining two services and a managed PostgreSQL database:
+The Blueprint uses only free Render service plans:
 
-- `tikscope-api`: Node.js + Express + Socket.IO backend.
-- `tikscope-web`: React + Vite static frontend.
-- `tikscope-db`: managed PostgreSQL persistence (the Blueprint currently selects the paid `basic-256mb` plan).
+- `tikscope-api`: Render Free Node.js web service (512 MB RAM; may sleep after 15 minutes of inactivity and take about a minute to wake).
+- `tikscope-web`: Render free static site.
+- PostgreSQL: create a **Neon Free** project separately and paste its pooled connection string into the Render API service as the secret `DATABASE_URL`. The Blueprint deliberately does not provision a paid database.
+
+Neon Free currently includes 1 GB storage per project, 100 compute-hours per month and 5 GB monthly public network transfer. Neon compute scales to zero after inactivity. Stay within the provider's free quotas and do not enable paid autoscaling or paid add-ons.
 
 ### Deploy
 
-1. Push the `feat/tikscope-ai-modernization` branch to GitHub and open the repository in Render.
-2. Choose **New + → Blueprint** and select this repository.
-3. Review the two services, the PostgreSQL database and the generated `AUTH_TOKEN_SECRET`. The database plan is paid; verify its current price before applying.
-4. Supply `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 14 characters when prompted.
-5. Apply the Blueprint and wait for both services to finish.
-6. Open the backend service and verify `/api/health` returns JSON with `ok: true`.
-7. Open the static site URL and sign in with the configured administrator account.
+1. Create a free account at [Neon](https://neon.tech/) and create a PostgreSQL project.
+2. Copy the pooled connection string (use SSL) from Neon. Keep it private.
+3. Push the `feat/tikscope-ai-modernization` branch to GitHub and open the repository in Render.
+4. Choose **New + → Blueprint** and select this repository. Confirm both Render services use the **Free** plan.
+5. In the `tikscope-api` service environment, set `DATABASE_URL` to the Neon connection string. This is a secret and is intentionally not committed to Git.
+6. Supply `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 14 characters. Keep the generated `AUTH_TOKEN_SECRET`.
+7. Apply the Blueprint and wait for both services to finish.
+8. Open the backend service and verify `/api/health` returns JSON with `ok: true` and `persistence: "postgres"`.
+9. Open the static site URL and sign in.
 
-The Blueprint wires both services dynamically using Render's public `RENDER_EXTERNAL_URL`: the frontend build receives the backend URL as `VITE_API_URL`, and the backend receives the frontend URL as `CORS_ORIGIN`. The backend normalizes hostnames to HTTPS. If you add a custom frontend domain, update `CORS_ORIGIN` to the exact HTTPS origin(s), comma-separated, and redeploy the backend.
+**Free-tier limitations:** Render's free API service sleeps after 15 minutes without inbound traffic, and a wake-up can take about a minute. Local filesystem data is ephemeral, which is why PostgreSQL must be configured before production startup. Neon has storage, compute and transfer quotas. This is a $0 hobby/development deployment, not a high-availability production SLA. Monitor quotas and never upgrade a plan unless you explicitly choose to spend money.
 
 ## Custom domain
 
@@ -88,7 +92,7 @@ To enable the AI insights panel, add `OPENAI_API_KEY` manually in the backend se
 
 ## Persistence, migration and recovery
 
-Production requires PostgreSQL. The API applies versioned SQL migrations before opening its HTTP listener, loads comments, leads and saved Creator Studio briefs into the in-process cache, serializes database writes, and flushes pending writes during graceful shutdown. On first initialization, existing local JSON comments and leads are imported into an empty database without overwriting existing rows. The legacy JSON files are retained for local development only. Monitoring authorization and privacy-notice acknowledgements are recorded in an append-only audit table before a LIVE connection is started.
+Production requires PostgreSQL; use the Neon Free connection string in the Render `DATABASE_URL` secret as described above. The API applies versioned SQL migrations before opening its HTTP listener, loads comments, leads and saved Creator Studio briefs into the in-process cache, serializes database writes, and flushes pending writes during graceful shutdown. On first initialization, existing local JSON comments and leads are imported into an empty database without overwriting existing rows. The legacy JSON files are retained for local development only. Monitoring authorization and privacy-notice acknowledgements are recorded in an append-only audit table before a LIVE connection is started.
 
 Use the provider's automated backup and point-in-time recovery features where available. Before a release, verify a logical backup and restore into a separate database. Example manual backup/restore commands (run from a trusted machine with PostgreSQL client tools installed):
 
