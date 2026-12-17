@@ -1,0 +1,135 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const net = require('node:net');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { io } = require('socket.io-client');
+
+async function reservePort() {
+  const server = net.createServer();
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const port = server.address().port;
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
+async function waitForHealth(url, child) {
+  const deadline = Date.now() + 10000;
+  let lastError;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`Backend exited before becoming healthy (code ${child.exitCode}).`);
+    try {
+      const response = await fetch(url + '/api/health');
+      if (response.ok) return response;
+      lastError = new Error(`Health endpoint returned ${response.status}.`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw lastError || new Error('Backend did not become healthy in time.');
+}
+
+test('production server boots with secure configuration and serves authenticated REST and Socket.IO', { timeout: 20000 }, async (t) => {
+  const port = await reservePort();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const frontendOrigin = 'https://dashboard.example.test';
+  const password = 'integration-test-admin-password';
+  const child = spawn(process.execPath, ['src/server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      PORT: String(port),
+      AUTH_ENABLED: 'true',
+      CONSENT_REQUIRED: 'true',
+      TRUST_PROXY_HOPS: '1',
+      ADMIN_EMAIL: 'admin@example.test',
+      ADMIN_PASSWORD: password,
+      AUTH_TOKEN_SECRET: 'integration-test-secret-with-more-than-32-bytes',
+      CORS_ORIGIN: frontendOrigin,
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'ignore',
+  });
+
+  let unauthenticatedSocket;
+  let authenticatedSocket;
+  t.after(async () => {
+    unauthenticatedSocket?.disconnect();
+    authenticatedSocket?.disconnect();
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      child.kill('SIGTERM');
+      await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 3000))]);
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    }
+  });
+
+  await waitForHealth(baseUrl, child);
+
+  const cors = await fetch(baseUrl + '/api/comments', {
+    method: 'OPTIONS',
+    headers: {
+      Origin: frontendOrigin,
+      'Access-Control-Request-Method': 'GET',
+      'Access-Control-Request-Headers': 'authorization',
+    },
+  });
+  assert.equal(cors.headers.get('access-control-allow-origin'), frontendOrigin);
+
+  const denied = await fetch(baseUrl + '/api/comments');
+  assert.equal(denied.status, 401);
+
+  const login = await fetch(baseUrl + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@example.test', password }),
+  });
+  assert.equal(login.status, 200);
+  const session = await login.json();
+  assert.ok(session.token);
+
+  const me = await fetch(baseUrl + '/api/auth/me', {
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  assert.equal(me.status, 200);
+  assert.deepEqual((await me.json()).user, { email: 'admin@example.test', role: 'admin' });
+
+  unauthenticatedSocket = io(baseUrl, {
+    transports: ['websocket'],
+    reconnection: false,
+    timeout: 3000,
+  });
+  const rejected = await new Promise((resolve, reject) => {
+    unauthenticatedSocket.once('connect_error', resolve);
+    unauthenticatedSocket.once('connect', () => reject(new Error('Unauthenticated Socket.IO connection was accepted.')));
+  });
+  assert.match(rejected.message, /Authentication required/);
+
+  authenticatedSocket = io(baseUrl, {
+    transports: ['websocket'],
+    auth: { token: session.token },
+    reconnection: false,
+    timeout: 3000,
+  });
+  const bootstrap = await new Promise((resolve, reject) => {
+    authenticatedSocket.once('bootstrap', resolve);
+    authenticatedSocket.once('connect_error', reject);
+  });
+  assert.equal(bootstrap.state.status, 'idle');
+
+  const consentDenied = await new Promise((resolve, reject) => {
+    authenticatedSocket.once('status', resolve);
+    authenticatedSocket.once('connect_error', reject);
+    authenticatedSocket.emit('connect-room', {
+      username: 'authorized-test-room',
+      consent: { authorized: false, privacyNoticeAccepted: false },
+    });
+  });
+  assert.equal(consentDenied.status, 'error');
+  assert.match(consentDenied.message, /authorization and the privacy notice/i);
+});
