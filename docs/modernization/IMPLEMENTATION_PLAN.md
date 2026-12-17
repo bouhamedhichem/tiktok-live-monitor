@@ -21,7 +21,8 @@
 | Deterministic LIVE analytics API and dashboard panel | Implemented against existing stored comments; descriptive analytics only, not AI classification | `backend/src/services/analyticsService.js`, `backend/src/routes/api.js`, `frontend/src/components/LiveAnalyticsPanel.jsx` |
 | Render production auth secrets and tracked frontend env cleanup | Implemented on branch; env file contained only the public API URL | `render.yaml`; `frontend/.env` removed |
 | Dependency vulnerability remediation | Blocking: npm audit reported 21 backend advisories (10 moderate, 10 high, 1 critical) and 7 frontend advisories (2 moderate, 4 high, 1 critical) | Workflow audit output; details summarized in PR #3 |
-| PostgreSQL, multi-user workspaces, granular RBAC and product modules | Not started | Planned below |
+| PostgreSQL comments/leads persistence, schema migrations and legacy JSON import | Implemented on modernization branch; CI integration validation pending | `backend/src/services/databaseService.js`, `backend/migrations/001_initial_schema.sql`, `render.yaml` |
+| Multi-user workspaces, granular RBAC and product modules | Not started | Planned below |
 
 Do not treat added tests or a configured workflow as passing validation. Record actual workflow results after GitHub Actions executes them.
 
@@ -37,7 +38,7 @@ The platform is intended for creators, live-commerce operators, and teams who ow
 - Backend: Node.js CommonJS, Express 4, Socket.IO 4, Winston, ExcelJS, csv-stringify.
 - TikTok connection: `tiktok-live-connector` 2.4.x, an unofficial community-maintained integration.
 - Current model: one shared in-process monitor / one room at a time.
-- Persistence: JSON files for comments and extracted leads.
+- Persistence: local JSON in development; PostgreSQL in production with migrations and a legacy JSON import path.
 - Current features: LIVE room connection, real-time comments, phone-like sequence extraction, @mentions, custom keyword matches, deduplication, pause/resume, search/filter/sort, event logs, CSV/XLSX exports, dark/light theme.
 - Current frontend has no router or dedicated automated test scripts in its package manifest.
 - The inspected API exposes comments, leads, keyword configuration, exports, clear-data and defaults endpoints. The inspected Socket.IO server accepts state-changing commands without application authentication or per-user authorization.
