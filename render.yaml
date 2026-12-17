@@ -1,32 +1,20 @@
-# Render Blueprint — deploys both services in one step.
-#
-# In the Render dashboard: New + -> Blueprint -> select this repo.
-# Render reads this file automatically because it's named render.yaml.
-#
-# Service names below become part of the public URL Render assigns
-# (e.g. "tiktok-monitor-backend" -> https://tiktok-monitor-backend.onrender.com).
-# Names must be globally unique on Render — if either is already taken,
-# rename it here (and in the matching fromService reference below) before
-# deploying, or rename it in the dashboard and update the two env vars
-# it's wired to afterwards.
-#
-# Free plan notes (see README.md "Deploying" section for details):
-#  - both services spin down after 15 minutes idle; the next request wakes
-#    them up in ~30-60s
-#  - the backend's filesystem is wiped on every restart/redeploy, which
-#    resets the comment/lead history — export before a long idle period
+# Render Blueprint for the TIKSCOPE AI web client and API.
+# Add the custom domain in Render after the first successful deployment.
 
 services:
   - type: web
-    name: tiktok-monitor-backend
+    name: tikscope-api
     runtime: node
     rootDir: backend
     plan: free
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: 22.12.0
       - key: AUTH_ENABLED
         value: "true"
       - key: CONSENT_REQUIRED
@@ -36,9 +24,12 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: AUTH_TOKEN_SECRET
-        sync: false
+        generateValue: true
       - key: CORS_ORIGIN
-        value: https://hichem.app
+        fromService:
+          type: web
+          name: tikscope-web
+          property: host
       - key: DEFAULT_KEYWORDS
         value: giveaway,discount,order,interested,price
       - key: PHONE_MIN_DIGITS
@@ -53,3 +44,20 @@ services:
         value: "20000"
       - key: LOG_LEVEL
         value: info
+
+  - type: web
+    name: tikscope-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: tikscope-api
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
