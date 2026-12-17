@@ -276,16 +276,12 @@ The modernization branch adds a single-admin authentication foundation for REST 
 - **Gift/like/follow tracking** — `tiktok-live-connector` also exposes
   gift, like, share, and follow events that aren't wired up yet
 - **Multi-user identity and RBAC** with workspace membership, password hashing or an identity provider, session revocation and tenant isolation
-- **Rate-limit / consent banner workflow** — an explicit "I confirm I have
-  permission to monitor this room" checkbox before connecting, logged with
-  a timestamp, for teams that need an audit trail
+- **Consent ledger and monitoring gate** are implemented: the operator must confirm room authorization and the privacy notice, and the acknowledgement is written to PostgreSQL before the connection starts
 - **CRM webhook** for leads (opt-in, off by default) so a captured lead can
   be pushed to a system the *streamer themselves* already uses to follow up
   with customers who asked to be contacted — as opposed to any kind of
   automatic outreach
-- **Expand automated tests** to cover database isolation, monitor lifecycle, Socket.IO authorization, export permissions, and frontend interactions
-- **Dockerfile + docker-compose** for one-command local spin-up of both
-  services
+- **Expand quality coverage** with browser end-to-end tests, multi-user tenant-isolation tests, and backup/restore drills
 
 ---
 
