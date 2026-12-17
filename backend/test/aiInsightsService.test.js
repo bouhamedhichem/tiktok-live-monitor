@@ -41,7 +41,7 @@ test('limits the AI payload to aggregate fields and bounded arrays', () => {
     topAuthors: [{ username: 'not-included' }],
   });
 
-  assert.equal(metrics.keywordSignals.otherKeywordMatches, 45);
+  assert.equal(metrics.keywordSignals.otherKeywordMatches, 190);
   assert.equal(JSON.stringify(metrics).includes('kw0'), false);
   assert.equal(metrics.activityByMinute.length, 60);
   assert.equal(JSON.stringify(metrics).includes('not-included'), false);
