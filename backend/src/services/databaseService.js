@@ -103,12 +103,12 @@ async function importSnapshot(comments, leads) {
   await sql.begin(async (transaction) => {
     for (const comment of comments) {
       await transaction`INSERT INTO comments (id, user_id, text, timestamp, payload)
-        VALUES (${comment.id}, ${comment.userId}, ${comment.text}, ${comment.timestamp}, ${transaction.json(comment)})
+        VALUES (${comment.id}, ${comment.userId}, ${comment.text}, ${comment.timestamp}, ${sql.json(comment)})
         ON CONFLICT (id) DO NOTHING`;
     }
     for (const lead of leads) {
       await transaction`INSERT INTO leads (phone_number, first_seen, last_seen, payload)
-        VALUES (${lead.phoneNumber}, ${lead.firstSeen || lead.timestamp}, ${lead.lastSeen || lead.timestamp}, ${transaction.json(lead)})
+        VALUES (${lead.phoneNumber}, ${lead.firstSeen || lead.timestamp}, ${lead.lastSeen || lead.timestamp}, ${sql.json(lead)})
         ON CONFLICT (phone_number) DO NOTHING`;
     }
   });
@@ -125,9 +125,13 @@ async function flush() {
 
 async function close() {
   if (!sql) return;
-  await flush();
-  await sql.end({ timeout: 5 });
-  sql = null;
+  const client = sql;
+  try {
+    await flush();
+  } finally {
+    sql = null;
+    await client.end({ timeout: 5 });
+  }
 }
 
 function health() {
