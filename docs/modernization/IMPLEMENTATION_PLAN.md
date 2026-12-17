@@ -14,12 +14,13 @@
 | Initial architecture, threat and design documents | Complete | `docs/architecture`, `docs/security`, `docs/design` |
 | Characterization and authentication API tests | Passed in GitHub Actions | `backend/test/extraction-and-input.test.js`, `backend/test/authService.test.js`, `backend/test/authApi.test.js` |
 | Backend test command | Added | `backend/package.json` |
-| CI baseline for backend tests and frontend build | Passed after authentication and consent changes | [GitHub Actions run](https://github.com/bouhamedhichem/tiktok-live-monitor/actions/runs/50142125908) |
+| Backend tests and frontend production build | Passed, including analytics tests | [GitHub Actions run](https://github.com/bouhamedhichem/tiktok-live-monitor/actions/runs/50142670536) |
 | Single-admin REST and Socket.IO authentication | Implemented; backend tests passed | `backend/src/services/authService.js`, `backend/src/middleware/authenticate.js`, `backend/src/routes/api.js`, `backend/src/websocket/index.js` |
 | Cinematic sign-in screen and authenticated frontend bootstrap | Implemented; frontend production build passed | `frontend/src/components/AuthScreen.jsx`, `frontend/src/App.jsx` |
 | Production consent acknowledgement gate | Implemented for room connection; acknowledgement is logged, not yet stored as a durable consent record | `backend/src/websocket/index.js`, `frontend/src/components/ConnectionPanel.jsx` |
 | Deterministic LIVE analytics API and dashboard panel | Implemented against existing stored comments; descriptive analytics only, not AI classification | `backend/src/services/analyticsService.js`, `backend/src/routes/api.js`, `frontend/src/components/LiveAnalyticsPanel.jsx` |
 | Render production auth secrets and tracked frontend env cleanup | Implemented on branch; env file contained only the public API URL | `render.yaml`; `frontend/.env` removed |
+| Dependency vulnerability remediation | Blocking: npm audit reported 21 backend advisories (10 moderate, 10 high, 1 critical) and 7 frontend advisories (2 moderate, 4 high, 1 critical) | Workflow audit output; details summarized in PR #3 |
 | PostgreSQL, multi-user workspaces, granular RBAC and product modules | Not started | Planned below |
 
 Do not treat added tests or a configured workflow as passing validation. Record actual workflow results after GitHub Actions executes them.
@@ -221,6 +222,7 @@ A module is done only when its behavior is implemented against real contracts, t
 - Added a cinematic sign-in screen, sign-out, session-scoped browser token handling and authenticated CSV/XLSX download requests.
 - Added a production-only room authorization/privacy acknowledgement gate and visible confirmation in the connection panel.
 - Added a protected analytics overview endpoint and a live dashboard panel with real comment volume, recent activity, unique authors, detected contacts, keyword frequency and top authors. The panel is explicitly descriptive and does not claim AI sentiment or intent inference.
+- Added npm audit reporting to CI. Current lockfiles contain 28 reported advisories across the two packages, including two critical findings; the audit step is informational and remediation is a merge/deploy blocker.
 - Removed the tracked frontend/.env file after verifying it contained only the public backend URL, not an API credential. Production secrets are documented as unsynced Render environment variables.
 - Added API-level authentication tests, token-service tests and Socket.IO handshake authorization tests. Backend tests and frontend production build passed in [GitHub Actions run](https://github.com/bouhamedhichem/tiktok-live-monitor/actions/runs/50142125908).
 - This is a single configured administrator, not multi-user identity, tenant isolation or granular RBAC. The token storage and password configuration are transitional and documented in `docs/security/AUTHENTICATION_DEPLOYMENT.md`.
