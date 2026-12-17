@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Clapperboard, Sparkles, LoaderCircle, AlertCircle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Clapperboard, Sparkles, LoaderCircle, AlertCircle, Clock3, Trash2, FolderOpen } from 'lucide-react';
 import { fetchJson } from '../services/api.js';
 
 const OBJECTIVES = [
@@ -20,6 +20,17 @@ export default function CreatorStudioPanel() {
   const [model, setModel] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetchJson('/api/creator/briefs')
+      .then((result) => { if (active) setHistory(result.briefs || []); })
+      .catch(() => {})
+      .finally(() => { if (active) setHistoryLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   async function generate() {
     setLoading(true);
@@ -31,10 +42,40 @@ export default function CreatorStudioPanel() {
       });
       setBrief(result.brief);
       setModel(result.model);
+      setHistory((current) => [{
+        id: result.id,
+        topic: topic.trim(),
+        objective,
+        duration: Number(duration),
+        footageSource,
+        brief: result.brief,
+        model: result.model,
+        createdAt: result.generatedAt,
+      }, ...current].slice(0, 50));
     } catch (requestError) {
       setError(requestError.message || 'Unable to generate this creator brief.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  function openBrief(item) {
+    setTopic(item.topic);
+    setObjective(item.objective);
+    setDuration(String(item.duration));
+    setFootageSource(item.footageSource);
+    setRightsConfirmed(true);
+    setBrief(item.brief);
+    setModel(item.model);
+    setError('');
+  }
+
+  async function removeBrief(id) {
+    try {
+      await fetchJson(`/api/creator/briefs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      setHistory((current) => current.filter((item) => item.id !== id));
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to delete this saved brief.');
     }
   }
 
@@ -106,6 +147,26 @@ export default function CreatorStudioPanel() {
           <span>{model} · Original concept · Rights-cleared media only</span>
         </div>
       )}
+
+      <div className="creator-studio-history">
+        <div className="creator-studio-history-heading">
+          <span><FolderOpen size={15} /> Saved briefs</span>
+          <small>{historyLoading ? 'Loading…' : `${history.length} saved`}</small>
+        </div>
+        {!historyLoading && history.length === 0 && <p className="creator-studio-history-empty">Your generated briefs will be saved here.</p>}
+        {history.slice(0, 8).map((item) => (
+          <div className="creator-studio-history-item" key={item.id}>
+            <button className="creator-studio-history-open" type="button" onClick={() => openBrief(item)}>
+              <strong>{item.topic}</strong>
+              <small><Clock3 size={12} /> {new Date(item.createdAt).toLocaleString()} · {item.duration}s · {item.footageSource}</small>
+            </button>
+            <button className="creator-studio-history-delete" type="button" onClick={() => removeBrief(item.id)} aria-label="Delete saved brief">
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
+
       <p className="creator-studio-footnote">This creates a plan, not a finished video or a copyright licence. Use only original, licensed or public-domain visuals and audio.</p>
     </section>
   );
