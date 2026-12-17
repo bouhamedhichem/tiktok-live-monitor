@@ -69,7 +69,7 @@ function generateFreeInsights(metrics) {
     "LIMITATIONS",
     "These are deterministic observations from aggregate counts, not a generative AI model. They do not identify individual viewers, establish purchase intent, or prove that one event caused another.",
   ];
-  return lines.join("\\n");
+  return lines.join("\n");
 }
 
 async function generateInsights(overview, { apiKey, model = 'gpt-6.3-astra', fetchImpl = fetch } = {}) {
