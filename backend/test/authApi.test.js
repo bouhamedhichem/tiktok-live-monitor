@@ -121,4 +121,16 @@ test('API authentication protects private routes and issues a valid session', as
     body: JSON.stringify({ status: 'untrusted-state' }),
   });
   assert.equal(invalidLeadStatus.status, 400);
+
+  let rateLimited;
+  for (let attempt = 0; attempt < 9; attempt += 1) {
+    rateLimited = await fetch(base + '/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'admin@example.test', password: 'wrong-password' }),
+    });
+    if (attempt < 8) assert.equal(rateLimited.status, 401);
+  }
+  assert.equal(rateLimited.status, 429);
+  assert.ok(Number(rateLimited.headers.get('retry-after')) > 0);
 });
