@@ -6,16 +6,17 @@ Use Node.js **22.12.0 or newer** for both backend and frontend. The frontend use
 
 ## Render Blueprint deployment
 
-The repository contains a root-level `render.yaml` defining two services:
+The repository contains a root-level `render.yaml` defining two services and a managed PostgreSQL database:
 
 - `tikscope-api`: Node.js + Express + Socket.IO backend.
 - `tikscope-web`: React + Vite static frontend.
+- `tikscope-db`: managed PostgreSQL persistence (the Blueprint currently selects the paid `basic-256mb` plan).
 
 ### Deploy
 
 1. Push the `feat/tikscope-ai-modernization` branch to GitHub and open the repository in Render.
 2. Choose **New + → Blueprint** and select this repository.
-3. Review the two services and the generated `AUTH_TOKEN_SECRET`.
+3. Review the two services, the PostgreSQL database and the generated `AUTH_TOKEN_SECRET`. The database plan is paid; verify its current price before applying.
 4. Supply `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 14 characters when prompted.
 5. Apply the Blueprint and wait for both services to finish.
 6. Open the backend service and verify `/api/health` returns JSON with `ok: true`.
@@ -55,7 +56,7 @@ npm run build
 npm run dev
 ```
 
-For local development, set a local administrator password and a random token secret in `backend/.env`. Keep both `.env` files out of Git.
+For local development, set a local administrator password and a random token secret in `backend/.env`. Keep both `.env` files out of Git. Without `DATABASE_URL`, the backend uses local JSON files; to exercise PostgreSQL locally, set `DATABASE_URL` to a development database and restart the API.
 
 ## Required production configuration
 
@@ -66,6 +67,7 @@ For local development, set a local administrator password and a random token sec
 - `ADMIN_PASSWORD` (minimum 14 characters)
 - `AUTH_TOKEN_SECRET` (at least 32 bytes)
 - `CORS_ORIGIN` (exact HTTPS origin list)
+- `DATABASE_URL` (managed PostgreSQL connection string; required in production)
 
 Never commit credentials or paste them into issue comments.
 
@@ -73,9 +75,19 @@ Never commit credentials or paste them into issue comments.
 
 To enable the AI insights panel, add `OPENAI_API_KEY` manually in the backend service's Render Dashboard → Environment. It is intentionally not a required Blueprint input. The default model is `gpt-6.3-astra`; override it with `OPENAI_MODEL` if needed. The API key remains server-side. The insights endpoint sends aggregate counts, categorized keyword totals and minute-level activity only; it does not send usernames, comment text, phone numbers or lead notes. Creator Studio accepts a short topic brief and requires an explicit rights confirmation for original, licensed or public-domain footage. Responses are requested with provider storage disabled. AI requests are rate-limited to one per minute per administrator. Generated Creator Studio briefs are not persisted as projects yet. OpenAI API usage is billed separately from ChatGPT plans; review current API pricing before enabling it.
 
-## Current deployment limitations
+## Persistence, migration and recovery
 
-The current release still uses JSON-file persistence. Render's free web-service filesystem is ephemeral, so comments and leads can be lost on restart or redeploy. Do not use this deployment for durable customer records or production CRM. PostgreSQL persistence, tenant isolation, multi-user RBAC, durable consent records, and a tested backup/restore process are not yet implemented.
+Production requires PostgreSQL. The API applies versioned SQL migrations before opening its HTTP listener, loads comments and leads into the in-process cache, serializes database writes, and flushes pending writes during graceful shutdown. On first initialization, existing local JSON records are imported into an empty database without overwriting existing rows. The legacy JSON files are retained for local development only.
+
+Use the provider's automated backup and point-in-time recovery features where available. Before a release, verify a logical backup and restore into a separate database. Example manual backup/restore commands (run from a trusted machine with PostgreSQL client tools installed):
+
+```powershell
+pg_dump --format=custom --no-owner --file=tikscope-backup.dump $env:DATABASE_URL
+$env:RESTORE_DATABASE_URL = "postgresql://..."
+pg_restore --clean --if-exists --no-owner --dbname=$env:RESTORE_DATABASE_URL tikscope-backup.dump
+```
+
+The current release is still a single-admin, single-monitor deployment. Workspace/tenant isolation, multi-user RBAC, durable consent/audit records, persisted Creator Studio project history, and a verified operational backup/restore drill remain outstanding.
 
 The TikTok LIVE connector is unofficial and may break when TikTok changes its services. Only monitor accounts/rooms you own or are explicitly authorized to monitor. A public comment is not consent to store a phone number for marketing or contact the commenter.
 
