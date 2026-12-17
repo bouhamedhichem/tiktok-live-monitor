@@ -162,9 +162,14 @@ function buildRouter(monitor) {
 
   router.delete('/creator/briefs/:id', async (req, res) => {
     if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(400).json({ error: 'Invalid creator brief id.' });
-    const deleted = await storage.deleteCreatorBrief(req.params.id, req.user.id);
-    if (!deleted) return res.status(404).json({ error: 'Creator brief not found.' });
-    return res.json({ ok: true });
+    try {
+      const deleted = await storage.deleteCreatorBrief(req.params.id, req.user.id);
+      if (!deleted) return res.status(404).json({ error: 'Creator brief not found.' });
+      return res.json({ ok: true });
+    } catch (error) {
+      logger.error(`Creator brief deletion failed: ${error.message}`);
+      return res.status(503).json({ error: 'Saved brief storage is temporarily unavailable.' });
+    }
   });
 
   router.post('/creator/brief', async (req, res) => {
