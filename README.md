@@ -215,8 +215,12 @@ Git.
    - Add env var `VITE_API_URL` = the backend service's URL from step 1
      (e.g. `https://tiktok-monitor-backend.onrender.com`)
 3. Go back to the **backend** service → Environment → set `CORS_ORIGIN` to
-   the frontend service's URL from step 2, save (triggers a redeploy).
-4. Open the frontend's URL and connect to a room.
+   the frontend service's exact URL from step 2. Configure `ADMIN_EMAIL`,
+   `ADMIN_PASSWORD` (at least 14 characters), and `AUTH_TOKEN_SECRET` (at
+   least 32 random bytes) as secret environment values. Keep `AUTH_ENABLED=true`
+   and `CONSENT_REQUIRED=true`; save and redeploy.
+4. Open the frontend URL, sign in with the configured admin credentials,
+   and confirm that you are authorized to monitor the selected LIVE room.
 
 ### Free-tier behavior worth knowing
 
