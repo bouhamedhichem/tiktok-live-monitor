@@ -17,7 +17,7 @@ The repository contains a root-level `render.yaml` defining two services:
 6. Open the backend service and verify `/api/health` returns JSON with `ok: true`.
 7. Open the static site URL and sign in with the configured administrator account.
 
-The Blueprint sets the backend CORS allowlist to the static site's default `https://tikscope-web.onrender.com` origin and injects the backend web-service hostname into the frontend build as `VITE_API_URL`. The backend normalizes hostnames to HTTPS. If Render assigns a different hostname or you add a custom domain, update `CORS_ORIGIN` to the exact frontend origin(s), comma-separated, and redeploy the backend.
+The Blueprint sets the backend CORS allowlist to the static site's default `https://tikscope-web.onrender.com` origin and injects the backend's public `RENDER_EXTERNAL_URL` into the frontend build as `VITE_API_URL`. The backend normalizes hostnames to HTTPS. If Render assigns a different hostname or you add a custom domain, update `CORS_ORIGIN` to the exact frontend origin(s), comma-separated, and redeploy the backend.
 
 ## Custom domain
 
