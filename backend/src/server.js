@@ -3,6 +3,7 @@ const cors = require('cors');
 const http = require('http');
 
 const config = require('./config');
+const storage = require('./services/storageService');
 const logger = require('./services/logger');
 const { TikTokMonitor } = require('./services/tiktokService');
 const attachWebSocket = require('./websocket');
@@ -70,14 +71,25 @@ app.use((err, req, res, next) => {
 const httpServer = http.createServer(app);
 attachWebSocket(httpServer, monitor);
 
-httpServer.listen(config.port, '0.0.0.0', () => {
-  logger.info(`TikTok Live Monitor backend listening on http://0.0.0.0:${config.port}`);
-  logger.info(`API authentication: ${config.auth.enabled ? 'enabled' : 'disabled (local development only)'}`);
+storage.initialize().then(() => {
+  httpServer.listen(config.port, '0.0.0.0', () => {
+    logger.info(`TikTok Live Monitor backend listening on http://0.0.0.0:${config.port}`);
+    logger.info(`API authentication: ${config.auth.enabled ? 'enabled' : 'disabled (local development only)'}`);
+    logger.info(`Persistence: ${storage.health().enabled ? 'PostgreSQL' : 'local JSON (development only)'}`);
+  });
+}).catch((error) => {
+  logger.error(`Backend initialization failed: ${error.message}`);
+  process.exit(1);
 });
 
 async function shutdown(signal) {
   logger.info(`Received ${signal}; shutting down...`);
   await monitor.disconnect();
+  try {
+    await storage.close();
+  } catch (error) {
+    logger.error(`Storage shutdown failed: ${error.message}`);
+  }
   httpServer.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 10000).unref();
 }
