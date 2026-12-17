@@ -155,4 +155,24 @@ test('production server boots with secure configuration and serves authenticated
   });
   assert.equal(consentDenied.status, 'error');
   assert.match(consentDenied.message, /authorization and the privacy notice/i);
+
+  const invalidSocketKeywords = await new Promise((resolve, reject) => {
+    authenticatedSocket.once('status', resolve);
+    authenticatedSocket.once('connect_error', reject);
+    authenticatedSocket.emit('update-keywords', ['valid', 42]);
+  });
+  assert.equal(invalidSocketKeywords.status, 'error');
+  assert.match(invalidSocketKeywords.message, /Keywords must contain/i);
+
+  const invalidConnectKeywords = await new Promise((resolve, reject) => {
+    authenticatedSocket.once('status', resolve);
+    authenticatedSocket.once('connect_error', reject);
+    authenticatedSocket.emit('connect-room', {
+      username: 'authorized-test-room',
+      keywords: [''],
+      consent: { authorized: true, privacyNoticeAccepted: true },
+    });
+  });
+  assert.equal(invalidConnectKeywords.status, 'error');
+  assert.match(invalidConnectKeywords.message, /Keywords must contain/i);
 });
