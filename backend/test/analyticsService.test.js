@@ -20,8 +20,8 @@ test('builds deterministic LIVE analytics from stored comments and leads', () =>
   });
   assert.deepEqual(result.keywordCounts, [
     { keyword: 'price', count: 3 },
-    { keyword: 'order', count: 1 },
     { keyword: 'giveaway', count: 1 },
+    { keyword: 'order', count: 1 },
   ]);
   assert.equal(result.topAuthors[0].username, 'alpha');
   assert.equal(result.activityByMinute.length, 60);
