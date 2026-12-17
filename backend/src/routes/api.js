@@ -7,6 +7,7 @@ const config = require('../config');
 const { createAuthenticator } = require('../middleware/authenticate');
 const { createToken, authenticateCredentials } = require('../services/authService');
 const { buildOverview } = require('../services/analyticsService');
+const { generateInsights } = require('../services/aiInsightsService');
 
 function normalizeKeywords(value) {
   if (!Array.isArray(value) || value.length > 50) return null;
@@ -21,6 +22,7 @@ function buildRouter(monitor) {
   const loginAttempts = new Map();
   const loginWindowMs = 15 * 60 * 1000;
   const maxLoginAttempts = 8;
+  const aiRequestTimes = new Map();
 
   router.get('/health', (req, res) => {
     res.json({ ok: true });
@@ -120,6 +122,31 @@ function buildRouter(monitor) {
   router.get('/analytics/overview', (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json(buildOverview(storage.getComments(), storage.getLeads()));
+  });
+
+  router.post('/ai/insights', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!config.ai.apiKey) {
+      return res.status(503).json({ error: 'AI insights are not configured. Set OPENAI_API_KEY on the backend service.' });
+    }
+
+    const userId = req.user.id;
+    const now = Date.now();
+    const previous = aiRequestTimes.get(userId) || 0;
+    if (now - previous < 60000) {
+      res.set('Retry-After', String(Math.ceil((60000 - (now - previous)) / 1000)));
+      return res.status(429).json({ error: 'AI insights are limited to one request per minute.' });
+    }
+
+    aiRequestTimes.set(userId, now);
+    try {
+      const overview = buildOverview(storage.getComments(), storage.getLeads());
+      const result = await generateInsights(overview, config.ai);
+      return res.json(result);
+    } catch (error) {
+      logger.error(`AI insights request failed: ${error.message}`);
+      return res.status(502).json({ error: 'AI insights are temporarily unavailable. Please try again later.' });
+    }
   });
 
   router.get('/config/keywords', (req, res) => {
