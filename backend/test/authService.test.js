@@ -35,3 +35,18 @@ test('extracts bearer authorization tokens safely', () => {
   assert.equal(extractBearer('Basic abc'), '');
   assert.equal(extractBearer(null), '');
 });
+
+test('Socket.IO handshake rejects missing and invalid sessions when auth is enabled', () => {
+  const { authenticateSocket } = require('../src/middleware/authenticate');
+  const config = { auth: { enabled: true, tokenSecret: secret } };
+  const socket = { handshake: { auth: {} }, data: {} };
+  let failure;
+  authenticateSocket(socket, (error) => { failure = error; }, config);
+  assert.ok(failure instanceof Error);
+
+  const validSocket = { handshake: { auth: { token: createToken('admin@example.test', secret) } }, data: {} };
+  let success = false;
+  authenticateSocket(validSocket, (error) => { success = !error; }, config);
+  assert.equal(success, true);
+  assert.equal(validSocket.data.user.role, 'admin');
+});
