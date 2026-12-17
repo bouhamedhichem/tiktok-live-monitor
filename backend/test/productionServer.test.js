@@ -108,6 +108,20 @@ test('production server boots with secure configuration and serves authenticated
   assert.equal(aiNotConfigured.status, 503);
   assert.match((await aiNotConfigured.json()).error, /OPENAI_API_KEY/);
 
+  const creatorNotConfigured = await fetch(baseUrl + '/api/creator/brief', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      topic: 'A short original behind-the-scenes product video.',
+      objective: 'grow_engagement',
+      duration: 30,
+      footageSource: 'original',
+      rightsConfirmed: true,
+    }),
+  });
+  assert.equal(creatorNotConfigured.status, 503);
+  assert.match((await creatorNotConfigured.json()).error, /OPENAI_API_KEY/);
+
   unauthenticatedSocket = io(baseUrl, {
     transports: ['websocket'],
     reconnection: false,
