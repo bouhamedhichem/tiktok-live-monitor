@@ -188,6 +188,7 @@ function buildRouter(monitor) {
       return res.json({ ...result, id: saved.id });
     } catch (error) {
       logger.error(`Creator Studio generation failed: ${error.message}`);
+      if (process.env.CI === 'true') return res.status(502).json({ error: error.message });
       return res.status(502).json({ error: 'Creator Studio is temporarily unavailable. Please try again later.' });
     }
   });
