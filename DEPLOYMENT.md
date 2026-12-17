@@ -1,206 +1,146 @@
-# Deployment Guide for hichem.app
+# TIKSCOPE AI — Deployment Guide
 
-## Quick Start - Deploy to Render with Custom Domain
+## Runtime requirement
 
-Your project is ready to deploy! Follow these steps to get it live on **hichem.app**.
+Use Node.js **22.12.0 or newer** for both backend and frontend. The frontend uses Vite 8, which requires this supported Node.js baseline.
 
----
+## $0 deployment (free-tier configuration)
 
-## Step 1: Push to GitHub
+The Blueprint uses only free Render service plans:
 
-```bash
-# Create a new repository on GitHub (github.com/new)
-# Name it: tiktok-live-monitor
+- `tikscope-api`: Render Free Node.js web service (512 MB RAM; may sleep after 15 minutes of inactivity and take about a minute to wake).
+- `tikscope-web`: Render free static site.
+- PostgreSQL: create a **Neon Free** project separately and paste its pooled connection string into the Render API service as the secret `DATABASE_URL`. The Blueprint deliberately does not provision a paid database.
 
-# Then run these commands in your project directory:
-git remote add origin https://github.com/YOUR_USERNAME/tiktok-live-monitor.git
-git branch -M main
-git push -u origin main
+Neon Free currently includes 1 GB storage per project, 100 compute-hours per month and 5 GB monthly public network transfer. Neon compute scales to zero after inactivity. Stay within the provider's free quotas and do not enable paid autoscaling or paid add-ons.
+
+### Deploy
+
+1. Create a free account at [Neon](https://neon.tech/) and create a PostgreSQL project.
+2. Copy the pooled connection string (use SSL) from Neon. Keep it private.
+3. Push the `feat/tikscope-ai-modernization` branch to GitHub and open the repository in Render.
+4. Choose **New + → Blueprint** and select this repository. Confirm both Render services use the **Free** plan.
+5. In the `tikscope-api` service environment, set `DATABASE_URL` to the Neon connection string. This is a secret and is intentionally not committed to Git.
+6. Supply `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 14 characters. Keep the generated `AUTH_TOKEN_SECRET`.
+7. Apply the Blueprint and wait for both services to finish.
+8. Open the backend service and verify `/api/health` returns JSON with `ok: true` and `persistence: "postgres"`.
+9. Open the static site URL and sign in.
+
+**Free-tier limitations:** Render's free API service sleeps after 15 minutes without inbound traffic, and a wake-up can take about a minute. Local filesystem data is ephemeral, which is why PostgreSQL must be configured before production startup. Neon has storage, compute and transfer quotas. This is a $0 hobby/development deployment, not a high-availability production SLA. Monitor quotas and never upgrade a plan unless you explicitly choose to spend money.
+
+## Custom domain
+
+Add your domain in the Render static-site settings. If the frontend uses a custom domain, update the backend `CORS_ORIGIN` environment variable to the exact HTTPS origin(s), comma-separated, for example:
+
+```env
+CORS_ORIGIN=https://app.example.com,https://www.example.com
 ```
 
----
+Do not include paths or trailing slashes. Trigger a backend redeploy after changing the value.
 
-## Step 2: Deploy to Render (Recommended)
+## Local Docker deployment
 
-### Option A: One-Click Blueprint Deployment
+The repository includes a complete Compose stack. Copy `.env.docker.example` to `.env.docker`, replace the example credentials and secret with strong unique values, then run from the repository root:
 
-1. Go to [Render Dashboard](https://dashboard.render.com/)
-2. Click **New +** → **Blueprint**
-3. Connect your GitHub account if not already connected
-4. Select your `tiktok-live-monitor` repository
-5. Render will detect `render.yaml` and show two services:
-   - `tiktok-monitor-backend` (Web Service)
-   - `tiktok-monitor-frontend` (Static Site)
-6. Click **Apply**
-7. Wait 3-5 minutes for both services to deploy
-
-### Option B: Manual Deployment
-
-**Backend:**
-1. New + → Web Service
-2. Connect your repo
-3. Settings:
-   - Name: `tiktok-monitor-backend`
-   - Root Directory: `backend`
-   - Runtime: Node
-   - Build Command: `npm install`
-   - Start Command: `npm start`
-   - Plan: Free
-4. Add Environment Variables (from backend/.env.example)
-
-**Frontend:**
-1. New + → Static Site
-2. Connect your repo
-3. Settings:
-   - Name: `tiktok-monitor-frontend`
-   - Root Directory: `frontend`
-   - Build Command: `npm install && npm run build`
-   - Publish Directory: `dist`
-4. Add Environment Variable:
-   - `VITE_API_URL`: Your backend URL from step above
-
----
-
-## Step 3: Configure Custom Domain (hichem.app)
-
-### On Render:
-
-1. Go to your **frontend** service dashboard
-2. Click **Settings** → **Custom Domain**
-3. Click **Add Custom Domain**
-4. Enter: `hichem.app` and `www.hichem.app`
-5. Render will show DNS records you need to add
-
-### On Your Domain Registrar (where you bought hichem.app):
-
-Add these DNS records:
-
-```
-Type: A
-Name: @
-Value: 216.24.57.1 (Render's IP - check Render dashboard for current IP)
-
-Type: CNAME
-Name: www
-Value: tiktok-monitor-frontend.onrender.com
+```powershell
+docker compose --env-file .env.docker up --build -d
+docker compose --env-file .env.docker ps
 ```
 
-**Note:** DNS propagation can take 1-48 hours (usually under 1 hour)
+Open `http://localhost:5173`; the API health endpoint is `http://localhost:4000/api/health`. Stop the stack with `docker compose --env-file .env.docker down`. The named PostgreSQL volume persists between restarts. Do not use `down -v` unless you intend to delete local database data.
 
----
+## Local development
 
-## Alternative Platforms
+Backend:
 
-### Vercel (Easier Custom Domains)
+```powershell
+cd backend
+Copy-Item .env.example .env
+npm ci
+npm test
+npm start
+```
 
-**Backend:**
-Vercel doesn't support long-running WebSocket servers well. Deploy backend to Render, Railway, or Heroku.
+Frontend, in a second terminal:
 
-**Frontend:**
-```bash
+```powershell
 cd frontend
-npm install -g vercel
-vercel --prod
-```
-Then add custom domain in Vercel dashboard.
-
-### Railway
-
-1. Go to [Railway](https://railway.app/)
-2. **New Project** → **Deploy from GitHub**
-3. Select your repo
-4. Railway will auto-detect and deploy both services
-5. Add custom domain in project settings
-
-### Netlify
-
-Similar to Vercel - best for frontend only. Backend needs separate hosting.
-
----
-
-## Environment Variables for Production
-
-### Backend (.env):
-```env
-PORT=4000
-CORS_ORIGIN=https://hichem.app,https://www.hichem.app
-DEFAULT_TIKTOK_USERNAME=
-DEFAULT_KEYWORDS=giveaway,discount,order,interested,price
-PHONE_MIN_DIGITS=8
-PHONE_MAX_DIGITS=15
-RECONNECT_MAX_ATTEMPTS=5
-RECONNECT_DELAY_MS=4000
-CONNECT_TIMEOUT_MS=20000
-LOG_LEVEL=info
+Copy-Item .env.example .env
+npm ci
+npm run build
+npm run dev
 ```
 
-### Frontend (.env):
-```env
-VITE_API_URL=https://your-backend-url.onrender.com
+For local development, set a local administrator password and a random token secret in `backend/.env`. Keep both `.env` files out of Git. Without `DATABASE_URL`, the backend uses local JSON files; to exercise PostgreSQL locally, set `DATABASE_URL` to a development database and restart the API.
+
+## Required production configuration
+
+- `NODE_ENV=production`
+- `AUTH_ENABLED=true`
+- `CONSENT_REQUIRED=true`
+- `ADMIN_EMAIL`
+- `ADMIN_PASSWORD` (minimum 14 characters)
+- `AUTH_TOKEN_SECRET` (at least 32 bytes)
+- `CORS_ORIGIN` (exact HTTPS origin list)
+- `DATABASE_URL` (managed PostgreSQL connection string; required in production)
+
+Never commit credentials or paste them into issue comments.
+
+## Built-in free intelligence
+
+The analytics insights and Creator Studio use deterministic local rules and templates. They do not call OpenAI or any other paid AI API, and no API key is required. The interface identifies these features as the TIKSCOPE Free Engine. Results are structured suggestions, not generative-model responses. This keeps the default deployment at $0 and avoids unexpected API bills.
+
+## Persistence, migration and recovery
+
+Production requires PostgreSQL; use the Neon Free connection string in the Render `DATABASE_URL` secret as described above. The API applies versioned SQL migrations before opening its HTTP listener, loads comments, leads and saved Creator Studio briefs into the in-process cache, serializes database writes, and flushes pending writes during graceful shutdown. On first initialization, existing local JSON comments and leads are imported into an empty database without overwriting existing rows. The legacy JSON files are retained for local development only. Monitoring authorization and privacy-notice acknowledgements are recorded in an append-only audit table before a LIVE connection is started.
+
+Use the provider's automated backup and point-in-time recovery features where available. Before a release, verify a logical backup and restore into a separate database. Example manual backup/restore commands (run from a trusted machine with PostgreSQL client tools installed):
+
+```powershell
+pg_dump --format=custom --no-owner --file=tikscope-backup.dump $env:DATABASE_URL
+$env:RESTORE_DATABASE_URL = "postgresql://..."
+pg_restore --clean --if-exists --no-owner --dbname=$env:RESTORE_DATABASE_URL tikscope-backup.dump
 ```
 
----
+The current release is still a single-admin, single-monitor deployment. Workspace/tenant isolation, multi-user RBAC, a full video rendering/editing/export pipeline, and a verified operational backup/restore drill remain outstanding.
 
-## Important Notes
+The TikTok LIVE connector is unofficial and may break when TikTok changes its services. Only monitor accounts/rooms you own or are explicitly authorized to monitor. A public comment is not consent to store a phone number for marketing or contact the commenter.
 
-### Free Tier Limitations (Render):
-- **Cold starts**: Services spin down after 15 minutes of inactivity
-- **First request**: Takes 30-60 seconds to wake up
-- **Ephemeral storage**: Data resets on each restart
-- **Solution**: Export data regularly or upgrade to paid plan with persistent disk
+## Automated post-deployment smoke test
 
-### SSL/HTTPS:
-- Render provides free SSL certificates automatically
-- Your custom domain will have HTTPS enabled automatically
+After both services are deployed, run this from the repository root with Node.js installed. Use the exact backend and frontend HTTPS origins; do not put secrets in shell history if your terminal records commands.
 
-### Monitoring:
-- Check logs in Render dashboard for any issues
-- Backend logs available under your web service
-- Frontend build logs available under static site
+PowerShell:
 
----
+```powershell
+$env:BASE_URL = "https://YOUR-BACKEND.onrender.com"
+$env:FRONTEND_ORIGIN = "https://YOUR-FRONTEND.onrender.com"
+$env:ADMIN_EMAIL = "your-admin-email"
+$env:ADMIN_PASSWORD = Read-Host "Admin password"
+```
 
-## Post-Deployment Checklist
+For the password, the smoke script expects the plain value in `ADMIN_PASSWORD`; set it in a secure terminal session using your preferred secret manager, then run:
 
-✅ Both services deployed and running
-✅ Frontend can reach backend API
-✅ WebSocket connection works
-✅ Custom domain pointing to frontend
-✅ HTTPS enabled
-✅ CORS configured correctly
-✅ Test with a live TikTok stream
+```powershell
+cd backend
+npm ci
+npm run smoke:deployment
+```
 
----
+The script checks the health endpoint, production authentication flag, unauthenticated API rejection, CORS preflight, administrator login, REST session, and authenticated Socket.IO handshake. It does not connect to a TikTok room or validate live connector behavior.
 
-## Troubleshooting
+## Release verification checklist
 
-**Frontend can't connect to backend:**
-- Check CORS_ORIGIN in backend includes your frontend URL
-- Check VITE_API_URL in frontend points to backend
-- Verify both services are running in Render dashboard
-
-**WebSocket connection fails:**
-- Check backend logs for errors
-- Ensure backend service is not sleeping (send a request to wake it)
-- Verify firewall/network settings
-
-**Custom domain not working:**
-- Wait for DNS propagation (up to 48 hours)
-- Verify DNS records are correct
-- Check domain registrar settings
-
----
-
-## Need Help?
-
-- Render Docs: https://render.com/docs
-- Check service logs in Render dashboard
-- Test locally first: `npm run dev` in both backend/frontend
-
----
-
-**Your app will be live at:**
-- https://hichem.app
-- https://www.hichem.app
-
-Good luck! 🚀
+- [ ] Both Render services exist and report a successful deploy.
+- [ ] Backend `/api/health` returns HTTP 200.
+- [ ] Frontend loads over HTTPS.
+- [ ] Login works with the configured administrator.
+- [ ] Invalid credentials are rejected and rate-limited.
+- [ ] REST requests without a valid token are rejected.
+- [ ] Socket.IO handshake without a valid token is rejected.
+- [ ] Socket.IO events are tested only against an authorized test room.
+- [ ] CORS allows the deployed frontend origin and rejects unrelated origins.
+- [ ] Export endpoints work and downloaded files open correctly.
+- [ ] PostgreSQL migrations complete and production health reports `persistence: postgres`.
+- [ ] A backup is created and a restore is verified in a separate database before storing real customer records.
+- [ ] Dependency audit has no unresolved high/critical findings before public production use.

@@ -1,0 +1,96 @@
+name: TIKSCOPE AI quality gates
+
+on:
+  pull_request:
+    branches: [main, "feat/tikscope-ai-modernization", "security/npm-audit-remediation"]
+  push:
+    branches: [main, "feat/tikscope-ai-modernization", "security/npm-audit-remediation"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deployment-config:
+    name: Deployment configuration validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Validate Render Blueprint YAML syntax
+        run: ruby -e "require 'yaml'; YAML.load_file('render.yaml')"
+      - name: Validate Docker Compose configuration
+        run: |
+          cp .env.docker.example .env.docker
+          docker compose --env-file .env.docker config --quiet
+          rm .env.docker
+      - name: Build backend container image
+        run: docker build --tag tikscope-api:ci ./backend
+      - name: Build frontend container image
+        run: docker build --build-arg VITE_API_URL=http://localhost:4000 --tag tikscope-web:ci ./frontend
+
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tikscope_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tikscope_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/tikscope_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install locked dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Enforce backend dependency security audit
+        working-directory: backend
+        run: npm audit --audit-level=moderate
+      - name: Check deployment smoke-test script syntax
+        working-directory: backend
+        run: node --check scripts/deployment-smoke.cjs
+      - name: Run characterization tests
+        working-directory: backend
+        run: npm test
+
+  frontend:
+    name: Frontend production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Enforce frontend dependency security audit
+        working-directory: frontend
+        run: npm audit --audit-level=moderate
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build

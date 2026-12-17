@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { API_BASE } from '../services/api';
+import { API_BASE } from '../services/apiBase.js';
+import { fetchJson } from '../services/api.js';
 
 const MAX_LOG_LINES = 200;
 
@@ -11,7 +12,7 @@ const MAX_LOG_LINES = 200;
  *
  * Kept as one hook so App.jsx stays a thin layout component.
  */
-export function useSocket() {
+export function useSocket(authToken = '') {
   const socketRef = useRef(null);
   const [socketConnected, setSocketConnected] = useState(false);
   const [state, setState] = useState({ status: 'idle', username: null, paused: false, keywords: [] });
@@ -28,7 +29,7 @@ export function useSocket() {
   }, []);
 
   useEffect(() => {
-    const socket = io(API_BASE, { transports: ['websocket', 'polling'] });
+    const socket = io(API_BASE, { transports: ['websocket', 'polling'], auth: authToken ? { token: authToken } : {} });
     socketRef.current = socket;
 
     socket.on('connect', () => {
@@ -85,16 +86,27 @@ export function useSocket() {
     return () => {
       socket.disconnect();
     };
-  }, [pushLog]);
+  }, [pushLog, authToken]);
 
-  const connectRoom = useCallback((username, keywords) => {
-    socketRef.current?.emit('connect-room', { username, keywords });
+  const connectRoom = useCallback((username, keywords, consent) => {
+    socketRef.current?.emit('connect-room', { username, keywords, consent });
   }, []);
   const pause = useCallback(() => socketRef.current?.emit('pause'), []);
   const resume = useCallback(() => socketRef.current?.emit('resume'), []);
   const disconnectRoom = useCallback(() => socketRef.current?.emit('disconnect-room'), []);
   const updateKeywords = useCallback((keywords) => socketRef.current?.emit('update-keywords', keywords), []);
   const clearData = useCallback(() => socketRef.current?.emit('clear-data'), []);
+
+  const updateLead = useCallback(async (phoneNumber, updates) => {
+    const result = await fetchJson(`/api/leads/${encodeURIComponent(phoneNumber)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    });
+    setLeads((previous) => previous.map((lead) =>
+      lead.phoneNumber === phoneNumber ? result.lead : lead
+    ));
+    return result.lead;
+  }, []);
 
   return {
     socketConnected,
@@ -109,5 +121,6 @@ export function useSocket() {
     disconnectRoom,
     updateKeywords,
     clearData,
+    updateLead,
   };
 }

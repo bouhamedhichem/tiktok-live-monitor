@@ -1,5 +1,5 @@
 import React from 'react';
-import { Radio, Sun, Moon } from 'lucide-react';
+import { Radio, Sun, Moon, LogOut } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext.jsx';
 
 const STATUS_LABELS = {
@@ -18,7 +18,7 @@ const STATUS_CLASS = {
   error: 'is-error',
 };
 
-export default function Header({ status, username }) {
+export default function Header({ status, username, onLogout }) {
   const { theme, toggleTheme } = useTheme();
   const pillClass = STATUS_CLASS[status] || '';
 
@@ -41,6 +41,7 @@ export default function Header({ status, username }) {
           {username && (status === 'listening' || status === 'paused') ? ` · @${username}` : ''}
         </span>
 
+        {onLogout && <button className="icon-button" onClick={onLogout} aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>}
         <button
           className="icon-button"
           onClick={toggleTheme}

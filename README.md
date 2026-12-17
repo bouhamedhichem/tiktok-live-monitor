@@ -1,12 +1,8 @@
-# TikTok Live Monitor
+# TIKSCOPE AI — TikTok LIVE Intelligence
 
-A real-time dashboard that connects to a public **TikTok LIVE** room, streams
-in every public comment as it arrives, flags comments that contain a phone
-number, an @mention, or a custom keyword, and lets you search, filter, sort,
-and export everything to CSV/Excel — all through a modern, dark/light-mode
-web dashboard.
+TIKSCOPE AI is evolving from a real-time dashboard into a creator intelligence workspace. The current working slice connects to an authorized **TikTok LIVE** room, streams comments in real time, flags phone-like sequences, @mentions and custom keywords, and provides secure single-admin access, descriptive audience analytics, a lead CRM pipeline, searchable records and CSV/XLSX exports through a cinematic dark/light web dashboard.
 
-![status](https://img.shields.io/badge/status-portfolio--ready-2dd4bf)
+![status](https://img.shields.io/badge/status-foundation--validated-2dd4bf)
 
 ---
 
@@ -71,6 +67,14 @@ of them too — it's part of using the tool responsibly, not boilerplate.
 - 📝 **Structured logging** (Winston) to console + rotating log files, plus
   a live event log panel in the dashboard
 - 🌗 **Dark and light mode**, persisted across sessions
+- ✨ **Free analytics intelligence** — deterministic recommendations from aggregate metrics, generated locally without an external AI API or subscription
+- 🎬 **Creator Studio** — original 9:16 video concepts, hooks, scripts, shot lists and saved brief history, restricted to original/licensed/public-domain footage
+- 📊 **Descriptive LIVE analytics** — activity timeline, unique authors,
+  top keywords and engagement volume (not AI-generated sentiment claims)
+- 🔐 **Secure workspace** — signed expiring sessions, protected REST and
+  Socket.IO access, login throttling and production consent acknowledgement
+- 🗂️ **Lead CRM pipeline** — new/contacted/qualified/converted/archived
+  stages, internal notes, tags and searchable lead records
 - 📱 **Responsive layout** — sidebar collapses to a stacked layout on
   narrow screens
 
@@ -80,17 +84,21 @@ of them too — it's part of using the tool responsibly, not boilerplate.
 
 ```
 tiktok-live-monitor/
-├── backend/                    Node.js + Express + Socket.IO
+├── backend/                    Node.js 22 + Express + Socket.IO
 │   ├── src/
 │   │   ├── config/             Centralized env-based configuration
 │   │   ├── services/
 │   │   │   ├── tiktokService.js      Connects to TikTok LIVE, emits events
 │   │   │   ├── extractionService.js  Phone/keyword/@mention detection
-│   │   │   ├── storageService.js     JSON-file persistence + dedupe
-│   │   │   ├── exportService.js      CSV / Excel export
+│   │   │   ├── storageService.js     PostgreSQL/local JSON adapter + dedupe
+│   │   │   ├── databaseService.js    PostgreSQL migrations, pooled writes and imports
+│   │   │   ├── exportService.js      CSV / XLSX generation without ExcelJS
+│   │   │   ├── analyticsService.js   Descriptive LIVE analytics
+│   │   │   ├── aiInsightsService.js  Privacy-minimized AI insights
+│   │   │   └── creatorStudioService.js Rights-aware AI creator briefs
 │   │   │   └── logger.js             Winston logger (console + files)
 │   │   ├── websocket/           Socket.IO event wiring
-│   │   ├── routes/              REST API (health, data, exports, config)
+│   │   ├── routes/              REST API (auth, data, CRM, analytics, AI, exports)
 │   │   ├── data/                Runtime data: comments.json, leads.json,
 │   │   │                        app.log, errors.log, exports/
 │   │   └── server.js            App entry point
@@ -100,7 +108,8 @@ tiktok-live-monitor/
 └── frontend/                   React 18 + Vite
     └── src/
         ├── components/         Header, ConnectionPanel, LiveFeed,
-        │                       LeadsTable, EmptyState
+        │                       LeadsTable, LiveAnalyticsPanel,
+        │                       AIInsightsPanel, CreatorStudioPanel
         ├── contexts/            ThemeContext (dark/light mode)
         ├── hooks/               useSocket — the single Socket.IO connection
         ├── services/            api.js — REST + export download helper
@@ -119,16 +128,13 @@ state → `LiveFeed` and `LeadsTable` re-render. Exports and history reads
 also go through a plain REST API for anything that doesn't need to be
 real-time (fetching the full backlog, downloading a file).
 
-Storage is a small JSON-file-backed store (not a database) with debounced,
-atomic writes — a deliberate choice to keep the project dependency-free and
-trivially portable across Windows/macOS/Linux for a demo or client handoff.
-Swapping in SQLite/Postgres later only touches `storageService.js`.
+Production persistence uses managed PostgreSQL with versioned SQL migrations, parameterized writes, startup loading, a serialized write queue and graceful-shutdown flushing. Room authorization and privacy-notice acknowledgements are stored in an append-only audit table before a LIVE connection starts. Creator Studio briefs are saved per authenticated administrator and can be reopened or deleted. Local development can continue using debounced, atomic JSON files when `DATABASE_URL` is omitted.
 
 ---
 
 ## Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 22.12.0 or newer and npm
 - A TikTok account that is currently LIVE (yours, or one you're authorized
   to monitor) to test against
 
@@ -158,8 +164,9 @@ cp .env.example .env   # only needed if the backend isn't on localhost:4000
 npm run dev             # starts on http://localhost:5173
 ```
 
-Open `http://localhost:5173`, enter a TikTok username that is currently
-live (without the `@`), and click **Connect**.
+Open `http://localhost:5173`. Local development keeps authentication disabled by default. Enter a TikTok username that is currently live (without the `@`) and click **Connect**.
+
+To exercise the sign-in flow locally, set `AUTH_ENABLED=true`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 14 characters), and `AUTH_TOKEN_SECRET` (at least 32 random bytes) in `backend/.env`, then restart the backend. See [authentication deployment notes](docs/security/AUTHENTICATION_DEPLOYMENT.md).
 
 ### 3. Production build (frontend)
 
@@ -175,67 +182,43 @@ whatever fits your deployment).
 
 ---
 
-## Deploying (Render, free tier)
+## Local Docker deployment
 
-This is the easiest path to a public URL with no credit card. It uses two
-Render services from one repo: a **Web Service** for the backend (needs a
-persistent process for the TikTok connection + WebSocket) and a **Static
-Site** for the frontend build.
+A full local stack is available through Docker Compose: PostgreSQL, the authenticated API and the production-built React frontend.
 
-**0. Push this project to a GitHub (or GitLab) repo** — Render deploys from
-Git.
+1. Copy `.env.docker.example` to `.env.docker` and replace all placeholder values with unique secrets.
+2. Start Docker Desktop (or the Docker Engine).
+3. Run:
 
-### Option A — one-click with the included Blueprint
+```powershell
+docker compose --env-file .env.docker up --build -d
+docker compose --env-file .env.docker ps
+```
 
-1. In the Render dashboard: **New +****Blueprint** → select your repo.
-   Render reads `render.yaml` at the repo root and proposes both services.
-2. Review and click **Apply**. Both services deploy automatically, already
-   wired to each other's URLs via the `CORS_ORIGIN` / `VITE_API_URL`
-   variables defined in `render.yaml`.
-3. If either service name is already taken on Render, rename it when
-   prompted — then update the matching `fromService.name` in the other
-   service's env var (Dashboard → that service → Environment) so they
-   still point at each other, and redeploy.
+4. Open `http://localhost:5173` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env.docker`.
+5. Check API readiness at `http://localhost:4000/api/health`.
 
-### Option B — manual, one service at a time
+Stop the stack with `docker compose --env-file .env.docker down`. Keep the PostgreSQL volume by default; use `down -v` only when you intentionally want to erase local database data.
 
-1. **New +****Web Service** → select the repo.
-   - Root Directory: `backend`
-   - Runtime: Node
-   - Build Command: `npm install`
-   - Start Command: `npm start`
-   - Plan: Free
-   - Add the env vars from `backend/.env.example` (skip `PORT` — Render
-     sets that for you automatically). Leave `CORS_ORIGIN` for step 3.
-2. **New +****Static Site** → select the repo again.
-   - Root Directory: `frontend`
-   - Build Command: `npm install && npm run build`
-   - Publish Directory: `dist`
-   - Add env var `VITE_API_URL` = the backend service's URL from step 1
-     (e.g. `https://tiktok-monitor-backend.onrender.com`)
-3. Go back to the **backend** service → Environment → set `CORS_ORIGIN` to
-   the frontend service's URL from step 2, save (triggers a redeploy).
-4. Open the frontend's URL and connect to a room.
+## Deploying on Render
 
-### Free-tier behavior worth knowing
+The root `render.yaml` Blueprint defines both services:
 
-- **Cold start:** a free service spins down after 15 minutes with no
-  traffic and takes roughly 30–60 seconds to wake back up on the next
-  request or connection. While you're actively watching a live (steady
-  WebSocket traffic), it stays up; it's only idle periods between sessions
-  that trigger this.
-- **Ephemeral filesystem:** Render wipes local file changes on every
-  restart/redeploy/spin-down. This app stores comments/leads as JSON files
-  on disk, so **that history resets** whenever the free service restarts —
-  export to CSV/Excel before you're done with a session if you want to
-  keep it. (A paid Render plan can attach a persistent disk to avoid this;
-  swapping in a real database, per the Future Improvements section below,
-  is the more durable fix either way.)
-- No credit card is required for this path, and both services include free
-  HTTPS on their `onrender.com` subdomain.
+- **`tikscope-api`** — Node.js + Express + Socket.IO backend.
+- **`tikscope-web`** — React + Vite static frontend.
 
----
+1. Push the modernization branch to GitHub.
+2. In Render, choose **New + → Blueprint** and select this repository.
+3. Provide the requested `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (at least 14 characters). Render generates `AUTH_TOKEN_SECRET`.
+4. Apply the Blueprint and wait for both services to deploy.
+5. Verify the backend `/api/health` endpoint and open the frontend service URL.
+6. Sign in with the configured administrator.
 
+The Blueprint wires the frontend build to the backend hostname and configures the backend CORS allowlist from the frontend hostname. For a custom frontend domain, set the backend's `CORS_ORIGIN` to the exact HTTPS origin(s), comma-separated, then redeploy the backend.
+
+**Important:** the Render Blueprint provisions only free API/static services. Create a separate Neon Free PostgreSQL database and add its connection string as the API `DATABASE_URL` secret. Production startup fails without `DATABASE_URL`. Free services sleep and have provider quotas; this is a hobby/development deployment, not a high-availability SLA. The built-in analytics and Creator Studio use local templates and rules; no paid AI API is called or required.
+
+For manual setup, environment variables, local commands and the full smoke-test checklist, follow [DEPLOYMENT.md](DEPLOYMENT.md).
 ## Example configuration (`backend/.env`)
 
 ```env
@@ -283,36 +266,28 @@ LOG_LEVEL=info
 
 ---
 
-## Future improvements
+## Modernization status and next steps
 
-- **Swap JSON-file storage for SQLite/Postgres** for larger sessions and
-  proper querying (the storage module is already isolated behind a small
-  API to make this a contained change)
+The modernization branch adds a single-admin authentication foundation for REST and Socket.IO, a cinematic sign-in experience, signed expiring sessions, login throttling, server-side request limits, security headers, and regression/CI checks. This is not yet a complete multi-user SaaS implementation. See [the implementation plan](docs/modernization/IMPLEMENTATION_PLAN.md) and [authentication limitations](docs/security/AUTHENTICATION_DEPLOYMENT.md).
+
+- **PostgreSQL persistence** is implemented for comments, leads, Creator Studio briefs and consent acknowledgements; multi-tenant/workspace scoping and a verified backup/restore drill remain future work
 - **Multi-room monitoring** — watch several LIVE rooms at once, with a
   room switcher in the UI
 - **Gift/like/follow tracking** — `tiktok-live-connector` also exposes
   gift, like, share, and follow events that aren't wired up yet
-- **Authentication** on the dashboard itself, if this is deployed somewhere
-  more than one person can reach
-- **Rate-limit / consent banner workflow** — an explicit "I confirm I have
-  permission to monitor this room" checkbox before connecting, logged with
-  a timestamp, for teams that need an audit trail
+- **Multi-user identity and RBAC** with workspace membership, password hashing or an identity provider, session revocation and tenant isolation
+- **Consent ledger and monitoring gate** are implemented: the operator must confirm room authorization and the privacy notice, and the acknowledgement is written to PostgreSQL before the connection starts
 - **CRM webhook** for leads (opt-in, off by default) so a captured lead can
   be pushed to a system the *streamer themselves* already uses to follow up
   with customers who asked to be contacted — as opposed to any kind of
   automatic outreach
-- **Unit/integration test suite** (Jest for the backend, Vitest + React
-  Testing Library for the frontend) — the extraction and storage logic in
-  particular are pure functions that are easy to cover
-- **Dockerfile + docker-compose** for one-command local spin-up of both
-  services
+- **Expand quality coverage** with browser end-to-end tests, multi-user tenant-isolation tests, and backup/restore drills
 
 ---
 
 ## Tech stack
 
-**Backend:** Node.js, Express, Socket.IO, `tiktok-live-connector`, Winston,
-ExcelJS, csv-stringify, dotenv
+**Backend:** Node.js, Express, Socket.IO, built-in HMAC session authentication, `tiktok-live-connector`, PostgreSQL (`postgres`), Winston, csv-stringify, dotenv
 
 **Frontend:** React 18, Vite, Socket.IO client, lucide-react icons, plain
 CSS with custom properties (no framework lock-in)

@@ -11,6 +11,8 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
   const [exportOpen, setExportOpen] = useState(false);
   const [uptime, setUptime] = useState('00:00:00');
   const [linkError, setLinkError] = useState('');
+  const [exportError, setExportError] = useState('');
+  const [permissionConfirmed, setPermissionConfirmed] = useState(false);
 
   // Keep the local keyword list in sync the first time the backend tells
   // us its defaults (bootstrap), without clobbering edits afterwards.
@@ -39,6 +41,10 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
     e.preventDefault();
     if (!usernameInput.trim()) return;
 
+    if (!permissionConfirmed) {
+      setLinkError('Confirm that you are authorized to monitor this room and have provided the required privacy notice.');
+      return;
+    }
     const username = extractTikTokUsername(usernameInput);
     if (!username) {
       setLinkError(
@@ -48,7 +54,7 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
     }
     setLinkError('');
     setUsernameInput(username);
-    actions.connectRoom(username, keywords);
+    actions.connectRoom(username, keywords, { authorized: true, privacyNoticeAccepted: true });
   };
 
   const addKeyword = (e) => {
@@ -62,6 +68,16 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
     setKeywords(next);
     setKeywordInput('');
     actions.updateKeywords(next);
+  };
+
+  const runExport = async (type, format) => {
+    setExportError('');
+    try {
+      await downloadExport(type, format);
+      setExportOpen(false);
+    } catch (error) {
+      setExportError(error.message || 'Export failed. Please try again.');
+    }
   };
 
   const removeKeyword = (kw) => {
@@ -101,6 +117,10 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
             <Unplug size={15} /> Disconnect
           </button>
         )}
+        <label className="permission-confirmation">
+          <input type="checkbox" checked={permissionConfirmed} onChange={(event) => setPermissionConfirmed(event.target.checked)} disabled={isConnected || state.status === 'connecting'} />
+          <span>I own or am authorized to monitor this LIVE room, and viewers have been given an appropriate privacy notice for any data processing.</span>
+        </label>
         <p className="helper-text">
           e.g. https://www.tiktok.com/@name/live, or just @name. Only connect to rooms you own or are authorized to
           monitor — this reads the same public chat anyone watching the LIVE can see.
@@ -150,12 +170,13 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
           <button className="btn btn-secondary btn-block" onClick={() => setExportOpen((o) => !o)} type="button">
             <Download size={14} /> Export
           </button>
+          {exportError && <p className="helper-text" role="alert">{exportError}</p>}
           {exportOpen && (
             <div className="export-dropdown" onMouseLeave={() => setExportOpen(false)}>
-              <button onClick={() => downloadExport('comments', 'csv')}>Comments → CSV</button>
-              <button onClick={() => downloadExport('comments', 'xlsx')}>Comments → Excel</button>
-              <button onClick={() => downloadExport('leads', 'csv')}>Leads → CSV</button>
-              <button onClick={() => downloadExport('leads', 'xlsx')}>Leads → Excel</button>
+              <button onClick={() => runExport('comments', 'csv')}>Comments → CSV</button>
+              <button onClick={() => runExport('comments', 'xlsx')}>Comments → Excel</button>
+              <button onClick={() => runExport('leads', 'csv')}>Leads → CSV</button>
+              <button onClick={() => runExport('leads', 'xlsx')}>Leads → Excel</button>
             </div>
           )}
         </div>
