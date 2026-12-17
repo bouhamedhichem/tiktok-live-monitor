@@ -28,6 +28,10 @@ function authenticateSocket(socket, next, config) {
   const user = verifyToken(token, config.auth.tokenSecret);
   if (!user) return next(new Error('Authentication required.'));
   socket.data.user = user;
+  const remainingMs = Math.max(0, user.expiresAt * 1000 - Date.now());
+  const expiryTimer = setTimeout(() => socket.disconnect(true), remainingMs);
+  if (typeof expiryTimer.unref === 'function') expiryTimer.unref();
+  if (typeof socket.on === 'function') socket.on('disconnect', () => clearTimeout(expiryTimer));
   return next();
 }
 
