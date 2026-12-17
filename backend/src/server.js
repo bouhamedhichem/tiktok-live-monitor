@@ -53,7 +53,7 @@ app.use((req, res, next) => {
 });
 app.use(cors({
   origin: config.corsOrigin,
-  methods: ['GET', 'POST'],
+  methods: ['GET', 'POST', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.use(express.json({ limit: '32kb' }));
