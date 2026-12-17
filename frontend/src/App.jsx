@@ -11,7 +11,7 @@ import { clearAuthToken, fetchJson, getAuthToken, setAuthToken } from './service
 function Dashboard({ token, onLogout }) {
   const {
     state, comments, leads, logs, liveSince,
-    connectRoom, pause, resume, disconnectRoom, updateKeywords, clearData,
+    connectRoom, pause, resume, disconnectRoom, updateKeywords, clearData, updateLead,
   } = useSocket(token);
   const actions = { connectRoom, pause, resume, disconnectRoom, updateKeywords, clearData };
 
@@ -24,7 +24,7 @@ function Dashboard({ token, onLogout }) {
           <LiveAnalyticsPanel commentsVersion={comments.length} />
           <div className="panes">
             <LiveFeed comments={comments} />
-            <LeadsTable leads={leads} />
+            <LeadsTable leads={leads} onUpdateLead={updateLead} />
           </div>
         </main>
       </div>
