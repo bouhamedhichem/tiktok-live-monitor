@@ -1,0 +1,58 @@
+name: Safe dependency remediation
+
+on:
+  workflow_run:
+    workflows: ["TIKSCOPE AI quality gates"]
+    types: [completed]
+    branches: ["feat/tikscope-ai-modernization"]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: safe-dependency-remediation
+  cancel-in-progress: false
+
+jobs:
+  safe-updates:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout validated feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply non-breaking backend dependency security updates
+        working-directory: backend
+        run: npm audit fix || true
+      - name: Verify backend install and tests
+        working-directory: backend
+        run: npm ci && npm test
+      - name: Apply non-breaking frontend dependency security updates
+        working-directory: frontend
+        run: npm audit fix || true
+      - name: Verify frontend install and production build
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Create or update security remediation pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: feat/tikscope-ai-modernization
+          branch: security/npm-audit-remediation
+          delete-branch: true
+          title: "security: apply safe npm dependency updates"
+          commit-message: "security(deps): apply non-breaking npm audit fixes"
+          body: |
+            Automated non-breaking dependency remediation.
+
+            - Runs npm audit fix without --force in backend and frontend.
+            - Runs npm ci and the backend test suite.
+            - Runs npm ci and the frontend production build.
+            - Does not apply major-version changes automatically.
+            - Remaining advisories require separate compatibility review and remediation.
