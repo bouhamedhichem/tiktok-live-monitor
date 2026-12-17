@@ -67,6 +67,7 @@ of them too — it's part of using the tool responsibly, not boilerplate.
 - 📝 **Structured logging** (Winston) to console + rotating log files, plus
   a live event log panel in the dashboard
 - 🌗 **Dark and light mode**, persisted across sessions
+- ✨ **Optional AI intelligence** — evidence-based recommendations from aggregate metrics through the server-side OpenAI Responses API; no raw comments or contact details are sent
 - 📊 **Descriptive LIVE analytics** — activity timeline, unique authors,
   top keywords and engagement volume (not AI-generated sentiment claims)
 - 🔐 **Secure workspace** — signed expiring sessions, protected REST and
