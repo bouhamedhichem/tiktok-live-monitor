@@ -31,11 +31,77 @@ function validateBriefInput(input) {
   return { value: { topic, objective: input.objective, duration, footageSource: input.footageSource } };
 }
 
+function generateFreeCreatorBrief(input) {
+  const objectiveLabels = {
+    grow_engagement: "Encourage meaningful comments and audience participation",
+    educate: "Teach one useful idea clearly",
+    promote_product: "Present product value transparently without unsupported claims",
+    announce_live: "Invite viewers to an upcoming LIVE session",
+    build_brand: "Build recognition through a consistent creator voice",
+  };
+  const topic = input.topic;
+  const duration = input.duration;
+  const hook = {
+    grow_engagement: "Stop scrolling: here is one detail you should not miss.",
+    educate: "In the next ${duration} seconds, you will learn one useful thing.",
+    promote_product: "Here is what this product does and who it may help.",
+    announce_live: "Join the next LIVE and bring your questions.",
+    build_brand: "A closer look at how we create, choose and improve.",
+  }[input.objective];
+  const beats = duration <= 15
+    ? [{ start: 0, end: 3, label: "Hook" }, { start: 3, end: 10, label: "Main demonstration" }, { start: 10, end: 15, label: "Payoff and CTA" }]
+    : duration <= 30
+      ? [{ start: 0, end: 3, label: "Hook" }, { start: 3, end: 10, label: "Context" }, { start: 10, end: 23, label: "Demonstration / explanation" }, { start: 23, end: 30, label: "Payoff and CTA" }]
+      : [{ start: 0, end: 4, label: "Hook" }, { start: 4, end: 12, label: "Set the context" }, { start: 12, end: Math.round(duration * 0.68), label: "Main demonstration" }, { start: Math.round(duration * 0.68), end: duration - 5, label: "Detail and proof" }, { start: duration - 5, end: duration, label: "Payoff and CTA" }];
+  const scenes = beats.map((beat, index) =>
+    `${index + 1}. ${String(beat.start).padStart(2, "0")}–${String(beat.end).padStart(2, "0")}s — ${beat.label}: ${index === 0 ? "Open with a close-up or the most visually interesting moment. On-screen text: “${hook}”" : index === beats.length - 1 ? "Show the finished result and invite one specific action. On-screen text: “Save this and tell us what you would like to see next.”" : `Show an original, rights-cleared shot connected to “${topic}”. Use a clear visual change and one concise caption.`}`
+  ).join("\\n");
+  return [
+    "TIKSCOPE CREATOR STUDIO — FREE CREATIVE BLUEPRINT",
+    "",
+    `TOPIC: ${topic}`,
+    `OBJECTIVE: ${objectiveLabels[input.objective]}`,
+    `FORMAT: Vertical 9:16 · ${duration} seconds · ${input.footageSource} footage`,
+    "",
+    "HOOK",
+    hook,
+    "",
+    "SHOT-BY-SHOT PLAN",
+    scenes,
+    "",
+    "ORIGINAL VOICEOVER DRAFT",
+    `“Today we are looking at ${topic}. Here is the detail that matters, why it is useful, and what to look for. Take a moment to see the result for yourself. What would you like us to cover next?”`,
+    "",
+    "EDITING AND ACCESSIBILITY",
+    "• Capture vertical 9:16 footage; keep the subject centered with safe margins for platform controls.",
+    "• Use original narration and original, licensed or public-domain audio only.",
+    "• Add accurate captions, strong contrast and readable text; avoid flashing transitions.",
+    "• Cut on meaningful visual changes; do not add misleading claims, fake testimonials or fabricated product specifications.",
+    "",
+    "CALL TO ACTION",
+    "Ask viewers to save the video, share a relevant question or join the next LIVE. Choose one CTA rather than stacking several.",
+    "",
+    "PUBLISHING CHECKLIST",
+    "• Confirm rights to every visual, sound and font asset.",
+    "• Check captions, spelling, product details and disclosure requirements.",
+    "• Review the final edit on a phone before publishing.",
+    "",
+    "This blueprint is generated locally from templates. It is not a finished video, a copyright licence, or a promise of reach or monetization.",
+  ].join("\\n");
+}
+
 async function generateCreatorBrief(input, { apiKey, model = 'gpt-6.3-astra', fetchImpl = fetch } = {}) {
-  if (!apiKey) throw new Error('AI Creator Studio is not configured on this server.');
   const validated = validateBriefInput(input);
   if (validated.error) throw new Error(validated.error);
   const briefInput = validated.value;
+  if (!apiKey) {
+    return {
+      brief: generateFreeCreatorBrief(briefInput),
+      model: 'TIKSCOPE Free Creator Engine',
+      generatedAt: new Date().toISOString(),
+      mode: 'free',
+    };
+  }
 
   const response = await fetchImpl(API_URL, {
     method: 'POST',
@@ -79,4 +145,4 @@ async function generateCreatorBrief(input, { apiKey, model = 'gpt-6.3-astra', fe
   return { brief: outputText.trim(), model, generatedAt: new Date().toISOString() };
 }
 
-module.exports = { validateBriefInput, generateCreatorBrief };
+module.exports = { validateBriefInput, generateCreatorBrief, generateFreeCreatorBrief };
