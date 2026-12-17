@@ -69,7 +69,10 @@ test('production server boots with secure configuration and serves authenticated
     }
   });
 
-  await waitForHealth(baseUrl, child);
+  const health = await waitForHealth(baseUrl, child);
+  const healthPayload = await health.json();
+  assert.equal(healthPayload.ok, true);
+  assert.equal(healthPayload.persistence, 'postgres');
 
   const cors = await fetch(baseUrl + '/api/comments', {
     method: 'OPTIONS',
