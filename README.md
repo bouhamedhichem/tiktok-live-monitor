@@ -273,7 +273,7 @@ LOG_LEVEL=info
 
 The modernization branch adds a single-admin authentication foundation for REST and Socket.IO, a cinematic sign-in experience, signed expiring sessions, login throttling, server-side request limits, security headers, and regression/CI checks. This is not yet a complete multi-user SaaS implementation. See [the implementation plan](docs/modernization/IMPLEMENTATION_PLAN.md) and [authentication limitations](docs/security/AUTHENTICATION_DEPLOYMENT.md).
 
-- **PostgreSQL persistence** is implemented for comments and leads; multi-tenant/workspace scoping and verified backup/restore remain future work
+- **PostgreSQL persistence** is implemented for comments, leads, Creator Studio briefs and consent acknowledgements; multi-tenant/workspace scoping and a verified backup/restore drill remain future work
 - **Multi-room monitoring** — watch several LIVE rooms at once, with a
   room switcher in the UI
 - **Gift/like/follow tracking** — `tiktok-live-connector` also exposes
