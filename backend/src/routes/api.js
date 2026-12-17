@@ -15,7 +15,7 @@ function buildRouter(monitor) {
   const maxLoginAttempts = 8;
 
   router.get('/health', (req, res) => {
-    res.json({ ok: true, state: monitor.getState() });
+    res.json({ ok: true });
   });
 
   router.get('/auth/config', (req, res) => {
@@ -33,6 +33,12 @@ function buildRouter(monitor) {
     const attempt = previous && now - previous.startedAt < loginWindowMs
       ? previous
       : { startedAt: now, count: 0 };
+    if (loginAttempts.size > 5000) {
+      for (const [key, value] of loginAttempts) {
+        if (now - value.startedAt >= loginWindowMs) loginAttempts.delete(key);
+      }
+      if (loginAttempts.size > 5000) loginAttempts.delete(loginAttempts.keys().next().value);
+    }
     if (attempt.count >= maxLoginAttempts) {
       res.set('Retry-After', String(Math.ceil((loginWindowMs - (now - attempt.startedAt)) / 1000)));
       return res.status(429).json({ error: 'Too many login attempts. Try again later.' });
