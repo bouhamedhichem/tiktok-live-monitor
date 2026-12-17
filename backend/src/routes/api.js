@@ -134,13 +134,13 @@ function buildRouter(monitor) {
     res.set('Cache-Control', 'no-store');
     const userId = req.user.id;
     const now = Date.now();
-    const previous = aiRequestTimes.get(userId) || 0;
+    const previous = aiRequestTimes.get(`${userId}:insights`) || 0;
     if (now - previous < 60000) {
       res.set('Retry-After', String(Math.ceil((60000 - (now - previous)) / 1000)));
       return res.status(429).json({ error: 'AI insights are limited to one request per minute.' });
     }
 
-    aiRequestTimes.set(userId, now);
+    aiRequestTimes.set(`${userId}:insights`, now);
     try {
       const overview = buildOverview(storage.getComments(), storage.getLeads());
       const result = await generateInsights(overview, config.ai);
@@ -175,13 +175,13 @@ function buildRouter(monitor) {
 
     const userId = req.user.id;
     const now = Date.now();
-    const previous = aiRequestTimes.get(userId) || 0;
+    const previous = aiRequestTimes.get(`${userId}:creator`) || 0;
     if (now - previous < 60000) {
       res.set('Retry-After', String(Math.ceil((60000 - (now - previous)) / 1000)));
       return res.status(429).json({ error: 'AI generation is limited to one request per minute.' });
     }
 
-    aiRequestTimes.set(userId, now);
+    aiRequestTimes.set(`${userId}:creator`, now);
     try {
       const result = await generateCreatorBrief(validated.value, config.ai);
       const saved = await storage.saveCreatorBrief(userId, validated.value, result);
