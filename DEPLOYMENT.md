@@ -34,6 +34,17 @@ CORS_ORIGIN=https://app.example.com,https://www.example.com
 
 Do not include paths or trailing slashes. Trigger a backend redeploy after changing the value.
 
+## Local Docker deployment
+
+The repository includes a complete Compose stack. Copy `.env.docker.example` to `.env.docker`, replace the example credentials and secret with strong unique values, then run from the repository root:
+
+```powershell
+docker compose --env-file .env.docker up --build -d
+docker compose --env-file .env.docker ps
+```
+
+Open `http://localhost:5173`; the API health endpoint is `http://localhost:4000/api/health`. Stop the stack with `docker compose --env-file .env.docker down`. The named PostgreSQL volume persists between restarts. Do not use `down -v` unless you intend to delete local database data.
+
 ## Local development
 
 Backend:
