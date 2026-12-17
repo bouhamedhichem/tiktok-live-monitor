@@ -1,5 +1,9 @@
 # TIKSCOPE AI — Deployment Guide
 
+## Runtime requirement
+
+Use Node.js **22.12.0 or newer** for both backend and frontend. The frontend uses Vite 8, which requires this supported Node.js baseline.
+
 ## Render Blueprint deployment
 
 The repository contains a root-level `render.yaml` defining two services:
