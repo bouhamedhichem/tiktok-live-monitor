@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: safe-dependency-remediation
@@ -36,20 +35,15 @@ jobs:
       - name: Verify frontend install and production build
         working-directory: frontend
         run: npm ci && npm run build
-      - name: Create or update security remediation pull request
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          base: feat/tikscope-ai-modernization
-          branch: security/npm-audit-remediation
-          delete-branch: true
-          title: "security: apply safe npm dependency updates"
-          commit-message: "security(deps): apply non-breaking npm audit fixes"
-          body: |
-            Automated non-breaking dependency remediation.
-
-            - Runs npm audit fix without --force in backend and frontend.
-            - Runs npm ci and the backend test suite.
-            - Runs npm ci and the frontend production build.
-            - Does not apply major-version changes automatically.
-            - Remaining advisories require separate compatibility review and remediation.
+      - name: Publish tested lockfile updates to the security branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B security/npm-audit-remediation
+          git add backend/package-lock.json frontend/package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency lockfile updates to publish."
+            exit 0
+          fi
+          git commit -m "security(deps): apply non-breaking npm audit fixes"
+          git push --force-with-lease origin security/npm-audit-remediation
