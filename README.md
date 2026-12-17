@@ -185,6 +185,24 @@ whatever fits your deployment).
 
 ---
 
+## Local Docker deployment
+
+A full local stack is available through Docker Compose: PostgreSQL, the authenticated API and the production-built React frontend.
+
+1. Copy `.env.docker.example` to `.env.docker` and replace all placeholder values with unique secrets.
+2. Start Docker Desktop (or the Docker Engine).
+3. Run:
+
+```powershell
+docker compose --env-file .env.docker up --build -d
+docker compose --env-file .env.docker ps
+```
+
+4. Open `http://localhost:5173` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env.docker`.
+5. Check API readiness at `http://localhost:4000/api/health`.
+
+Stop the stack with `docker compose --env-file .env.docker down`. Keep the PostgreSQL volume by default; use `down -v` only when you intentionally want to erase local database data.
+
 ## Deploying on Render
 
 The root `render.yaml` Blueprint defines both services:
