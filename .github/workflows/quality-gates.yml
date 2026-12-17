@@ -27,6 +27,10 @@ jobs:
           cp .env.docker.example .env.docker
           docker compose --env-file .env.docker config --quiet
           rm .env.docker
+      - name: Build backend container image
+        run: docker build --tag tikscope-api:ci ./backend
+      - name: Build frontend container image
+        run: docker build --build-arg VITE_API_URL=http://localhost:4000 --tag tikscope-web:ci ./frontend
 
   backend:
     name: Backend tests
