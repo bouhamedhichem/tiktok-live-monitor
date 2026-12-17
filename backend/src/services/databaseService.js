@@ -53,6 +53,10 @@ async function initialize() {
   sql = createClient();
   await sql`SELECT 1`;
   await runMigrations();
+  return loadSnapshot();
+}
+
+async function loadSnapshot() {
   const [comments, leads] = await Promise.all([
     sql`SELECT payload FROM comments ORDER BY timestamp ASC`,
     sql`SELECT payload FROM leads ORDER BY first_seen ASC`,
@@ -130,4 +134,4 @@ function health() {
   return { enabled: isEnabled(), writeQueueHealthy: !lastWriteError };
 }
 
-module.exports = { initialize, isEnabled, persistComment, persistLead, removeLead, clear, importSnapshot, flush, close, health };
+module.exports = { initialize, loadSnapshot, isEnabled, persistComment, persistLead, removeLead, clear, importSnapshot, flush, close, health };
