@@ -73,6 +73,7 @@ class JsonStore {
 
 const commentsStore = new JsonStore(config.paths.commentsFile);
 const leadsStore = new JsonStore(config.paths.leadsFile);
+const creatorBriefsStore = new JsonStore(config.paths.creatorBriefsFile);
 
 async function initialize() {
   if (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL) {
@@ -81,13 +82,15 @@ async function initialize() {
   const snapshot = await database.initialize();
   if (!snapshot) return { mode: 'json' };
 
-  await database.importSnapshot(commentsStore.all(), leadsStore.all());
+  await database.importSnapshot(commentsStore.all(), leadsStore.all(), creatorBriefsStore.all());
   const loaded = await database.loadSnapshot();
   commentsStore.items = loaded.comments;
   leadsStore.items = loaded.leads;
+  creatorBriefsStore.items = loaded.creatorBriefs;
   logger.info('PostgreSQL persistence initialized', {
     comments: commentsStore.items.length,
     leads: leadsStore.items.length,
+    creatorBriefs: creatorBriefsStore.items.length,
   });
   return { mode: 'postgres' };
 }
@@ -95,6 +98,39 @@ async function initialize() {
 function recordConsent(record) {
   if (!database.isEnabled()) return Promise.reject(new Error('Durable consent auditing requires DATABASE_URL.'));
   return database.recordConsent({ id: randomUUID(), ...record });
+}
+
+async function saveCreatorBrief(userId, input, result) {
+  const record = {
+    id: randomUUID(),
+    userId,
+    createdAt: result.generatedAt || new Date().toISOString(),
+    topic: input.topic,
+    objective: input.objective,
+    duration: input.duration,
+    footageSource: input.footageSource,
+    brief: result.brief,
+    model: result.model,
+  };
+  if (database.isEnabled()) await database.persistCreatorBrief(record);
+  creatorBriefsStore.add(record);
+  return record;
+}
+
+function getCreatorBriefs(userId) {
+  return creatorBriefsStore.all()
+    .filter((item) => item.userId === userId)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 50);
+}
+
+async function deleteCreatorBrief(id, userId) {
+  const index = creatorBriefsStore.all().findIndex((item) => item.id === id && item.userId === userId);
+  if (index === -1) return false;
+  if (database.isEnabled()) await database.removeCreatorBrief(id, userId);
+  creatorBriefsStore.items.splice(index, 1);
+  if (!database.isEnabled()) creatorBriefsStore._flush();
+  return true;
 }
 
 function isDuplicateComment({ userId, text, timestamp }) {
@@ -184,6 +220,7 @@ async function flush() {
   if (!database.isEnabled()) {
     commentsStore._flush();
     leadsStore._flush();
+    creatorBriefsStore._flush();
   }
   await database.flush();
 }
@@ -196,6 +233,9 @@ async function close() {
 module.exports = {
   initialize,
   recordConsent,
+  saveCreatorBrief,
+  getCreatorBriefs,
+  deleteCreatorBrief,
   addComment,
   getComments,
   clearComments,
