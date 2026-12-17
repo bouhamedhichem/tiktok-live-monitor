@@ -100,6 +100,14 @@ test('production server boots with secure configuration and serves authenticated
   assert.equal(me.status, 200);
   assert.deepEqual((await me.json()).user, { email: 'admin@example.test', role: 'admin' });
 
+  const aiNotConfigured = await fetch(baseUrl + '/api/ai/insights', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal(aiNotConfigured.status, 503);
+  assert.match((await aiNotConfigured.json()).error, /OPENAI_API_KEY/);
+
   unauthenticatedSocket = io(baseUrl, {
     transports: ['websocket'],
     reconnection: false,
