@@ -8,18 +8,35 @@ const { TikTokMonitor } = require('./services/tiktokService');
 const attachWebSocket = require('./websocket');
 const buildApiRouter = require('./routes/api');
 
+if (config.auth.enabled) {
+  const missing = [];
+  if (!config.auth.adminEmail) missing.push('ADMIN_EMAIL');
+  if (!config.auth.adminPassword || config.auth.adminPassword.length < 14) missing.push('ADMIN_PASSWORD (minimum 14 characters)');
+  if (!config.auth.tokenSecret || Buffer.byteLength(config.auth.tokenSecret) < 32) missing.push('AUTH_TOKEN_SECRET (minimum 32 bytes)');
+  if (missing.length) {
+    throw new Error('Authentication is enabled but configuration is incomplete: ' + missing.join(', '));
+  }
+}
+
 const app = express();
-app.use(cors({ origin: config.corsOrigin }));
-app.use(express.json());
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (config.auth.enabled) res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+app.use(cors({ origin: config.corsOrigin, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] }));
+app.use(express.json({ limit: '32kb' }));
 
-// One shared monitor instance for the whole process — this app is designed
-// to watch a single room at a time from a single dashboard/team.
 const monitor = new TikTokMonitor();
-
 app.use('/api', buildApiRouter(monitor));
 
 app.use((err, req, res, next) => {
   logger.error(`Unhandled request error: ${err.message}`);
+  if (res.headersSent) return next(err);
   res.status(500).json({ error: 'Internal server error' });
 });
 
@@ -28,11 +45,15 @@ attachWebSocket(httpServer, monitor);
 
 httpServer.listen(config.port, '0.0.0.0', () => {
   logger.info(`TikTok Live Monitor backend listening on http://0.0.0.0:${config.port}`);
+  logger.info(`API authentication: ${config.auth.enabled ? 'enabled' : 'disabled (local development only)'}`);
 });
 
-// Graceful shutdown so the TikTok connection is closed cleanly.
-process.on('SIGINT', async () => {
-  logger.info('Shutting down...');
+async function shutdown(signal) {
+  logger.info(`Received ${signal}; shutting down...`);
   await monitor.disconnect();
-  process.exit(0);
-});
+  httpServer.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
