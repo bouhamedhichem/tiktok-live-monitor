@@ -30,8 +30,8 @@ export default function AIInsightsPanel() {
         <div className="ai-insights-title">
           <span className="ai-insights-icon"><Sparkles size={16} /></span>
           <div>
-            <h2>AI intelligence</h2>
-            <p>Evidence-based recommendations from aggregate LIVE metrics</p>
+            <h2>Free analytics intelligence</h2>
+            <p>Free rule-based recommendations from aggregate LIVE metrics</p>
           </div>
         </div>
         <button className="ai-insights-button" type="button" onClick={generate} disabled={loading}>
@@ -48,7 +48,7 @@ export default function AIInsightsPanel() {
           <span>{model} · {new Date(generatedAt).toLocaleString()}</span>
         </div>
       ) : (
-        <p className="ai-insights-empty">Connect an authorized LIVE room and generate an AI summary. The server sends aggregate counts and keyword totals only—not raw comments, usernames, phone numbers or CRM notes.</p>
+        <p className="ai-insights-empty">Connect an authorized LIVE room and generate a free analytics summary. The server sends aggregate counts and keyword totals only—not raw comments, usernames, phone numbers or CRM notes.</p>
       )}
     </section>
   );
