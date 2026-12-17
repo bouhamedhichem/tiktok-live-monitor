@@ -41,6 +41,11 @@ module.exports = {
     ? process.env.CONSENT_REQUIRED.toLowerCase() === 'true'
     : process.env.NODE_ENV === 'production',
 
+  ai: {
+    apiKey: process.env.OPENAI_API_KEY || '',
+    model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
+  },
+
   auth: {
     enabled: process.env.AUTH_ENABLED
       ? process.env.AUTH_ENABLED.toLowerCase() === 'true'
