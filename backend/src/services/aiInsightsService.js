@@ -33,9 +33,55 @@ function buildSafeMetrics(overview) {
   };
 }
 
+function generateFreeInsights(metrics) {
+  const total = metrics.totals.comments;
+  const leads = metrics.totals.leads;
+  const activity = metrics.totals.recentCommentsLastHour;
+  const signals = metrics.keywordSignals;
+  const topSignal = Object.entries(signals).sort((a, b) => b[1] - a[1])[0];
+  const peak = Math.max(0, ...metrics.activityByMinute.map((item) => item.count));
+  const lines = [
+    "TIKSCOPE FREE ANALYTICS",
+    "",
+    "PERFORMANCE SNAPSHOT",
+    `• ${total} comments recorded; ${activity} arrived during the last hour.`,
+    `• ${metrics.totals.uniqueAuthors} unique authors and ${leads} captured leads.`,
+    `• Lead-to-comment ratio: ${total ? ((leads / total) * 100).toFixed(1) : "0.0"}% (descriptive only).`,
+    "",
+    "AUDIENCE SIGNALS",
+    `• Pricing questions: ${signals.pricingQuestions}.`,
+    `• Purchase-related signals: ${signals.purchaseInterest}.`,
+    `• Promotion interest: ${signals.promotionInterest}.`,
+    `• General interest: ${signals.generalInterest}.`,
+    `• Most frequent signal group: ${topSignal ? topSignal[0] : "no keyword signals"} (${topSignal ? topSignal[1] : 0}).`,
+    "",
+    "PRACTICAL NEXT STEPS",
+    leads > 0
+      ? "• Review captured leads manually and contact people only where you have a lawful basis and appropriate consent."
+      : "• No leads have been captured yet. Review your keyword set and test it against your product vocabulary.",
+    signals.pricingQuestions > 0
+      ? "• Prepare a clear price, delivery and availability explanation for recurring questions."
+      : "• Add product and pricing keywords if those topics matter to this LIVE session.",
+    peak > 0
+      ? `• Peak observed minute: ${peak} comments. Compare the timing with your own LIVE content to understand what coincided with activity.`
+      : "• Collect more activity before drawing conclusions about engagement peaks.",
+    "",
+    "LIMITATIONS",
+    "These are deterministic observations from aggregate counts, not a generative AI model. They do not identify individual viewers, establish purchase intent, or prove that one event caused another.",
+  ];
+  return lines.join("\\n");
+}
+
 async function generateInsights(overview, { apiKey, model = 'gpt-6.3-astra', fetchImpl = fetch } = {}) {
-  if (!apiKey) throw new Error('AI insights are not configured on this server.');
   const metrics = buildSafeMetrics(overview);
+  if (!apiKey) {
+    return {
+      insights: generateFreeInsights(metrics),
+      model: 'TIKSCOPE Free Analytics Engine',
+      generatedAt: new Date().toISOString(),
+      mode: 'free',
+    };
+  }
   const response = await fetchImpl(API_URL, {
     method: 'POST',
     headers: {
@@ -77,4 +123,4 @@ async function generateInsights(overview, { apiKey, model = 'gpt-6.3-astra', fet
   return { insights: outputText.trim(), model, generatedAt: new Date().toISOString() };
 }
 
-module.exports = { generateInsights, buildSafeMetrics };
+module.exports = { generateInsights, buildSafeMetrics, generateFreeInsights };
