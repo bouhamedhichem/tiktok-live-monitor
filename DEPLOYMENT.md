@@ -71,7 +71,7 @@ Never commit credentials or paste them into issue comments.
 
 ## Optional AI insights
 
-To enable the AI insights panel, set `OPENAI_API_KEY` in the backend service environment. The default model is `gpt-6.3-astra`; override it with `OPENAI_MODEL` if needed. The API key remains server-side. The insights endpoint sends aggregate counts, keyword totals and minute-level activity only; it does not send usernames, comment text, phone numbers or lead notes. Responses are requested with provider storage disabled. AI requests are rate-limited to one per minute per administrator. OpenAI API usage is billed separately from ChatGPT plans; review current API pricing before enabling it.
+To enable the AI insights panel, add `OPENAI_API_KEY` manually in the backend service's Render Dashboard → Environment. It is intentionally not a required Blueprint input. The default model is `gpt-6.3-astra`; override it with `OPENAI_MODEL` if needed. The API key remains server-side. The insights endpoint sends aggregate counts, keyword totals and minute-level activity only; it does not send usernames, comment text, phone numbers or lead notes. Responses are requested with provider storage disabled. AI requests are rate-limited to one per minute per administrator. OpenAI API usage is billed separately from ChatGPT plans; review current API pricing before enabling it.
 
 ## Current deployment limitations
 
