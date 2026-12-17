@@ -155,6 +155,18 @@ function buildRouter(monitor) {
     }
   });
 
+  router.get('/creator/briefs', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ briefs: storage.getCreatorBriefs(req.user.id) });
+  });
+
+  router.delete('/creator/briefs/:id', async (req, res) => {
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(400).json({ error: 'Invalid creator brief id.' });
+    const deleted = await storage.deleteCreatorBrief(req.params.id, req.user.id);
+    if (!deleted) return res.status(404).json({ error: 'Creator brief not found.' });
+    return res.json({ ok: true });
+  });
+
   router.post('/creator/brief', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!config.ai.apiKey) {
@@ -175,7 +187,8 @@ function buildRouter(monitor) {
     aiRequestTimes.set(userId, now);
     try {
       const result = await generateCreatorBrief(validated.value, config.ai);
-      return res.json(result);
+      const saved = await storage.saveCreatorBrief(userId, validated.value, result);
+      return res.json({ ...result, id: saved.id });
     } catch (error) {
       logger.error(`Creator Studio generation failed: ${error.message}`);
       return res.status(502).json({ error: 'Creator Studio is temporarily unavailable. Please try again later.' });
