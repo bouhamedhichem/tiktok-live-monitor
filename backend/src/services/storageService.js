@@ -117,8 +117,25 @@ function addOrUpdateLead(lead) {
     leadsStore._scheduleFlush();
     return { lead: existing, created: false };
   }
-  const created = leadsStore.add({ ...lead, firstSeen: lead.timestamp, lastSeen: lead.timestamp, mentionCount: 1 });
+  const created = leadsStore.add({ ...lead, firstSeen: lead.timestamp, lastSeen: lead.timestamp, mentionCount: 1, status: 'new', notes: '', tags: [] });
   return { lead: created, created: true };
+}
+
+function updateLead(phoneNumber, updates) {
+  const lead = findLeadByPhone(phoneNumber);
+  if (!lead) return null;
+  Object.assign(lead, updates, { updatedAt: new Date().toISOString() });
+  if (!Array.isArray(lead.tags)) lead.tags = [];
+  leadsStore._scheduleFlush();
+  return lead;
+}
+
+function deleteLead(phoneNumber) {
+  const index = leadsStore.all().findIndex((lead) => lead.phoneNumber === phoneNumber);
+  if (index === -1) return false;
+  leadsStore.items.splice(index, 1);
+  leadsStore._scheduleFlush();
+  return true;
 }
 
 function getLeads() {
@@ -139,6 +156,8 @@ module.exports = {
   getComments,
   clearComments,
   addOrUpdateLead,
+  updateLead,
+  deleteLead,
   getLeads,
   clearLeads,
   clearAll,
