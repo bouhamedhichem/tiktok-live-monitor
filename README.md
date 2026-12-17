@@ -68,7 +68,7 @@ of them too — it's part of using the tool responsibly, not boilerplate.
   a live event log panel in the dashboard
 - 🌗 **Dark and light mode**, persisted across sessions
 - ✨ **Optional AI intelligence** — evidence-based recommendations from aggregate metrics through the server-side OpenAI Responses API; no raw comments or contact details are sent
-- 🎬 **Creator Studio** — original 9:16 video concepts, hooks, scripts and shot lists, restricted to original/licensed/public-domain footage
+- 🎬 **Creator Studio** — original 9:16 video concepts, hooks, scripts, shot lists and saved brief history, restricted to original/licensed/public-domain footage
 - 📊 **Descriptive LIVE analytics** — activity timeline, unique authors,
   top keywords and engagement volume (not AI-generated sentiment claims)
 - 🔐 **Secure workspace** — signed expiring sessions, protected REST and
@@ -128,10 +128,7 @@ state → `LiveFeed` and `LeadsTable` re-render. Exports and history reads
 also go through a plain REST API for anything that doesn't need to be
 real-time (fetching the full backlog, downloading a file).
 
-Storage is a small JSON-file-backed store (not a database) with debounced,
-atomic writes — a deliberate choice to keep the project dependency-free and
-trivially portable across Windows/macOS/Linux for a demo or client handoff.
-Swapping in SQLite/Postgres later only touches `storageService.js`.
+Production persistence uses managed PostgreSQL with versioned SQL migrations, parameterized writes, startup loading, a serialized write queue and graceful-shutdown flushing. Room authorization and privacy-notice acknowledgements are stored in an append-only audit table before a LIVE connection starts. Creator Studio briefs are saved per authenticated administrator and can be reopened or deleted. Local development can continue using debounced, atomic JSON files when `DATABASE_URL` is omitted.
 
 ---
 
@@ -219,7 +216,7 @@ The root `render.yaml` Blueprint defines both services:
 
 The Blueprint wires the frontend build to the backend hostname and configures the backend CORS allowlist from the frontend hostname. For a custom frontend domain, set the backend's `CORS_ORIGIN` to the exact HTTPS origin(s), comma-separated, then redeploy the backend.
 
-**Important:** the current backend still stores comments and leads in local JSON files. Render's free web-service filesystem is ephemeral, so records can be lost on restart or redeploy. PostgreSQL persistence and backup/restore are not implemented yet. Do not use this deployment for durable customer or CRM records.
+**Important:** the Render Blueprint provisions managed PostgreSQL and injects its internal connection string into the API. The selected database plan is paid; verify the current Render price before applying the Blueprint. Production startup fails without `DATABASE_URL`. The database is persistent, but a verified backup/restore drill and multi-tenant data isolation are still outstanding.
 
 For manual setup, environment variables, local commands and the full smoke-test checklist, follow [DEPLOYMENT.md](DEPLOYMENT.md).
 ## Example configuration (`backend/.env`)
