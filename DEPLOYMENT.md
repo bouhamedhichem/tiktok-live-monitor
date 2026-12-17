@@ -71,6 +71,29 @@ The current release still uses JSON-file persistence. Render's free web-service 
 
 The TikTok LIVE connector is unofficial and may break when TikTok changes its services. Only monitor accounts/rooms you own or are explicitly authorized to monitor. A public comment is not consent to store a phone number for marketing or contact the commenter.
 
+## Automated post-deployment smoke test
+
+After both services are deployed, run this from the repository root with Node.js installed. Use the exact backend and frontend HTTPS origins; do not put secrets in shell history if your terminal records commands.
+
+PowerShell:
+
+```powershell
+$env:BASE_URL = "https://YOUR-BACKEND.onrender.com"
+$env:FRONTEND_ORIGIN = "https://YOUR-FRONTEND.onrender.com"
+$env:ADMIN_EMAIL = "your-admin-email"
+$env:ADMIN_PASSWORD = Read-Host "Admin password" -AsSecureString | ConvertFrom-SecureString
+```
+
+For the password, the smoke script expects the plain value in `ADMIN_PASSWORD`; set it in a secure terminal session using your preferred secret manager, then run:
+
+```powershell
+cd backend
+npm ci
+npm run smoke:deployment
+```
+
+The script checks the health endpoint, production authentication flag, unauthenticated API rejection, CORS preflight, administrator login, REST session, and authenticated Socket.IO handshake. It does not connect to a TikTok room or validate live connector behavior.
+
 ## Release verification checklist
 
 - [ ] Both Render services exist and report a successful deploy.
