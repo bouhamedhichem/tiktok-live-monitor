@@ -48,7 +48,7 @@ test('creates a valid XLSX ZIP package with escaped and formula-safe cell values
   const entries = readZipEntries(buffer);
   assert.ok(entries['[Content_Types].xml']);
   assert.ok(entries['xl/workbook.xml'].includes('name="Leads"'));
-  assert.ok(entries['xl/worksheets/sheet1.xml'].includes("'=HYPERLINK(&quot;x&quot;)"));
+  assert.ok(entries['xl/worksheets/sheet1.xml'].includes('&apos;=HYPERLINK(&quot;x&quot;)'));
   assert.ok(entries['xl/worksheets/sheet1.xml'].includes('Hello &amp; &lt;world&gt;'));
   assert.ok(entries['xl/worksheets/sheet1.xml'].includes('<v>3</v>'));
 });
