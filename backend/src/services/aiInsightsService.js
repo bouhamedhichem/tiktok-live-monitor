@@ -1,6 +1,24 @@
 const API_URL = 'https://api.openai.com/v1/responses';
 
 function buildSafeMetrics(overview) {
+  const keywordSignals = {
+    pricingQuestions: 0,
+    promotionInterest: 0,
+    purchaseInterest: 0,
+    generalInterest: 0,
+    otherKeywordMatches: 0,
+  };
+
+  for (const item of Array.isArray(overview?.keywordCounts) ? overview.keywordCounts : []) {
+    const keyword = String(item.keyword || '').toLowerCase();
+    const count = Math.max(0, Number(item.count) || 0);
+    if (/price|cost|how much|pricing/.test(keyword)) keywordSignals.pricingQuestions += count;
+    else if (/discount|sale|coupon|giveaway|promo/.test(keyword)) keywordSignals.promotionInterest += count;
+    else if (/order|buy|purchase|checkout/.test(keyword)) keywordSignals.purchaseInterest += count;
+    else if (/interested|want|need|details/.test(keyword)) keywordSignals.generalInterest += count;
+    else keywordSignals.otherKeywordMatches += count;
+  }
+
   return {
     totals: {
       comments: Number(overview?.totals?.comments) || 0,
@@ -8,12 +26,7 @@ function buildSafeMetrics(overview) {
       uniqueAuthors: Number(overview?.totals?.uniqueAuthors) || 0,
       leads: Number(overview?.totals?.leads) || 0,
     },
-    keywordCounts: (Array.isArray(overview?.keywordCounts) ? overview.keywordCounts : [])
-      .slice(0, 10)
-      .map((item) => ({
-        keyword: String(item.keyword || '').slice(0, 64),
-        count: Number(item.count) || 0,
-      })),
+    keywordSignals,
     activityByMinute: (Array.isArray(overview?.activityByMinute) ? overview.activityByMinute : [])
       .slice(-60)
       .map((item) => ({ count: Number(item.count) || 0 })),
