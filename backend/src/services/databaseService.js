@@ -41,7 +41,9 @@ async function runMigrations() {
 }
 
 function enqueue(operation) {
-  writeQueue = writeQueue.then(operation).catch((error) => {
+  writeQueue = writeQueue.then(operation).then(() => {
+    lastWriteError = null;
+  }).catch((error) => {
     lastWriteError = error;
     logger.error(`Database persistence failed: ${error.message}`);
   });
@@ -69,6 +71,23 @@ async function loadSnapshot() {
 
 function isEnabled() {
   return Boolean(sql);
+}
+
+function enqueueStrict(operation) {
+  const result = writeQueue.then(operation);
+  writeQueue = result.catch((error) => {
+    lastWriteError = error;
+    logger.error(`Database audit write failed: ${error.message}`);
+  });
+  return result;
+}
+
+function recordConsent(record) {
+  if (!sql) throw new Error('Consent audit storage is unavailable.');
+  return enqueueStrict(() => sql`INSERT INTO monitoring_consents
+    (consent_id, actor_user_id, room_username, acknowledged_at, authorized, privacy_notice_accepted, socket_id)
+    VALUES (${record.id}, ${record.userId}, ${record.username}, ${record.acknowledgedAt},
+      ${record.authorized}, ${record.privacyNoticeAccepted}, ${record.socketId})`);
 }
 
 function persistComment(comment) {
@@ -138,4 +157,4 @@ function health() {
   return { enabled: isEnabled(), writeQueueHealthy: !lastWriteError };
 }
 
-module.exports = { initialize, loadSnapshot, isEnabled, persistComment, persistLead, removeLead, clear, importSnapshot, flush, close, health };
+module.exports = { initialize, loadSnapshot, isEnabled, recordConsent, persistComment, persistLead, removeLead, clear, importSnapshot, flush, close, health };
