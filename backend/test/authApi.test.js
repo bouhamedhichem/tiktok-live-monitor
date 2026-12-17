@@ -4,6 +4,7 @@ const express = require('express');
 const http = require('http');
 const config = require('../src/config');
 const buildApiRouter = require('../src/routes/api');
+const storage = require('../src/services/storageService');
 
 test('API authentication protects private routes and issues a valid session', async (t) => {
   const original = { ...config.auth };
@@ -86,4 +87,38 @@ test('API authentication protects private routes and issues a valid session', as
     headers: { Authorization: `Bearer ${session.token}` },
   });
   assert.equal(invalidExport.status, 400);
+
+  const testPhone = '19999999999';
+  storage.deleteLead(testPhone);
+  storage.addOrUpdateLead({
+    phoneNumber: testPhone,
+    uniqueId: 'crm-test',
+    nickname: 'CRM Test',
+    sourceComment: 'Please contact me',
+    timestamp: new Date().toISOString(),
+  });
+  t.after(() => storage.deleteLead(testPhone));
+
+  const leadUpdate = await fetch(base + '/api/leads/' + testPhone, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
+    body: JSON.stringify({
+      status: 'qualified',
+      notes: 'Requested product details.',
+      tags: ['High intent', ' VIP '],
+    }),
+  });
+  assert.equal(leadUpdate.status, 200);
+  const updatedLead = (await leadUpdate.json()).lead;
+  assert.equal(updatedLead.status, 'qualified');
+  assert.equal(updatedLead.notes, 'Requested product details.');
+  assert.deepEqual(updatedLead.tags, ['high intent', 'vip']);
+  assert.ok(updatedLead.updatedAt);
+
+  const invalidLeadStatus = await fetch(base + '/api/leads/' + testPhone, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
+    body: JSON.stringify({ status: 'untrusted-state' }),
+  });
+  assert.equal(invalidLeadStatus.status, 400);
 });
