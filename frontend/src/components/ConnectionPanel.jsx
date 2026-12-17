@@ -11,6 +11,7 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
   const [exportOpen, setExportOpen] = useState(false);
   const [uptime, setUptime] = useState('00:00:00');
   const [linkError, setLinkError] = useState('');
+  const [exportError, setExportError] = useState('');
   const [permissionConfirmed, setPermissionConfirmed] = useState(false);
 
   // Keep the local keyword list in sync the first time the backend tells
@@ -67,6 +68,16 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
     setKeywords(next);
     setKeywordInput('');
     actions.updateKeywords(next);
+  };
+
+  const runExport = async (type, format) => {
+    setExportError('');
+    try {
+      await downloadExport(type, format);
+      setExportOpen(false);
+    } catch (error) {
+      setExportError(error.message || 'Export failed. Please try again.');
+    }
   };
 
   const removeKeyword = (kw) => {
@@ -159,12 +170,13 @@ export default function ConnectionPanel({ state, comments, leads, logs, liveSinc
           <button className="btn btn-secondary btn-block" onClick={() => setExportOpen((o) => !o)} type="button">
             <Download size={14} /> Export
           </button>
+          {exportError && <p className="helper-text" role="alert">{exportError}</p>}
           {exportOpen && (
             <div className="export-dropdown" onMouseLeave={() => setExportOpen(false)}>
-              <button onClick={() => downloadExport('comments', 'csv')}>Comments → CSV</button>
-              <button onClick={() => downloadExport('comments', 'xlsx')}>Comments → Excel</button>
-              <button onClick={() => downloadExport('leads', 'csv')}>Leads → CSV</button>
-              <button onClick={() => downloadExport('leads', 'xlsx')}>Leads → Excel</button>
+              <button onClick={() => runExport('comments', 'csv')}>Comments → CSV</button>
+              <button onClick={() => runExport('comments', 'xlsx')}>Comments → Excel</button>
+              <button onClick={() => runExport('leads', 'csv')}>Leads → CSV</button>
+              <button onClick={() => runExport('leads', 'xlsx')}>Leads → Excel</button>
             </div>
           )}
         </div>
