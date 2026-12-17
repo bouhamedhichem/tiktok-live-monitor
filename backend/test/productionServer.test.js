@@ -33,7 +33,7 @@ async function waitForHealth(url, child) {
   throw lastError || new Error('Backend did not become healthy in time.');
 }
 
-test('production server boots with secure configuration and serves authenticated REST and Socket.IO', { timeout: 20000 }, async (t) => {
+test('production server boots with secure configuration and serves authenticated REST and Socket.IO', { timeout: 30000, skip: !process.env.DATABASE_URL }, async (t) => {
   const port = await reservePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const frontendOrigin = 'https://dashboard.example.test';
@@ -102,6 +102,58 @@ test('production server boots with secure configuration and serves authenticated
   });
   assert.equal(creatorHistory.status, 200);
   assert.deepEqual((await creatorHistory.json()).briefs, []);
+
+  const storage = require('../src/services/storageService');
+  await storage.initialize();
+  const timestamp = new Date().toISOString();
+  const comment = {
+    id: 'postgres-integration-comment',
+    userId: 'integration-user',
+    uniqueId: 'integration-user',
+    nickname: 'Integration User',
+    text: 'PostgreSQL persistence integration test',
+    timestamp,
+    matchedKeywords: ['integration'],
+    hasPhoneNumber: false,
+    mentions: [],
+  };
+  storage.addComment(comment);
+  storage.addOrUpdateLead({
+    phoneNumber: '+21699990001',
+    uniqueId: 'integration-user',
+    nickname: 'Integration User',
+    sourceComment: 'Please contact me about the test order',
+    timestamp,
+  });
+  await storage.recordConsent({
+    userId: 'admin@example.test',
+    username: 'integration-room',
+    acknowledgedAt: timestamp,
+    authorized: true,
+    privacyNoticeAccepted: true,
+    socketId: 'integration-socket',
+  });
+  const savedBrief = await storage.saveCreatorBrief('admin@example.test', {
+    topic: 'Integration test creator brief',
+    objective: 'educate',
+    duration: 30,
+    footageSource: 'original',
+  }, {
+    brief: 'A persisted integration test brief.',
+    model: 'integration-test',
+    generatedAt: timestamp,
+  });
+  await storage.flush();
+  await storage.close();
+
+  await storage.initialize();
+  assert.ok(storage.getComments().some((item) => item.id === comment.id));
+  assert.ok(storage.getLeads().some((item) => item.phoneNumber === '+21699990001'));
+  assert.ok(storage.getCreatorBriefs('admin@example.test').some((item) => item.id === savedBrief.id));
+  assert.equal(await storage.deleteCreatorBrief(savedBrief.id, 'admin@example.test'), true);
+  storage.clearAll();
+  await storage.flush();
+  await storage.close();
 
   const me = await fetch(baseUrl + '/api/auth/me', {
     headers: { Authorization: `Bearer ${session.token}` },
