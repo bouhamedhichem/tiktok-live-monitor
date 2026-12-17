@@ -75,11 +75,12 @@ test('production server boots with secure configuration and serves authenticated
     method: 'OPTIONS',
     headers: {
       Origin: frontendOrigin,
-      'Access-Control-Request-Method': 'GET',
+      'Access-Control-Request-Method': 'PATCH',
       'Access-Control-Request-Headers': 'authorization',
     },
   });
   assert.equal(cors.headers.get('access-control-allow-origin'), frontendOrigin);
+  assert.match(cors.headers.get('access-control-allow-methods') || '', /PATCH/);
 
   const denied = await fetch(baseUrl + '/api/comments');
   assert.equal(denied.status, 401);
