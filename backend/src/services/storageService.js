@@ -8,6 +8,7 @@ class JsonStore {
   constructor(filePath) {
     this.filePath = filePath;
     this.items = this._load();
+    this.flushTimer = null;
   }
 
   _load() {
@@ -23,7 +24,18 @@ class JsonStore {
     return [];
   }
 
+  _scheduleFlush() {
+    if (this.flushTimer) clearTimeout(this.flushTimer);
+    this.flushTimer = setTimeout(() => {
+      this.flushTimer = null;
+      this._flush();
+    }, 800);
+    this.flushTimer.unref?.();
+  }
+
   _flush() {
+    if (this.flushTimer) clearTimeout(this.flushTimer);
+    this.flushTimer = null;
     try {
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
       const tmpPath = `${this.filePath}.tmp`;
@@ -36,7 +48,7 @@ class JsonStore {
 
   add(item) {
     this.items.push(item);
-    if (!database.isEnabled()) this._flush();
+    if (!database.isEnabled()) this._scheduleFlush();
     return item;
   }
 
@@ -65,7 +77,7 @@ async function initialize() {
   if (!snapshot) return { mode: 'json' };
 
   await database.importSnapshot(commentsStore.all(), leadsStore.all());
-  const loaded = await database.initializeSnapshot();
+  const loaded = await database.loadSnapshot();
   commentsStore.items = loaded.comments;
   leadsStore.items = loaded.leads;
   logger.info('PostgreSQL persistence initialized', {
