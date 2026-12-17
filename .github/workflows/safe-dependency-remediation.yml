@@ -25,7 +25,9 @@ jobs:
           node-version: 22
       - name: Apply non-breaking backend dependency security updates
         working-directory: backend
-        run: npm audit fix || true
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm audit fix || true
       - name: Verify backend install and tests
         working-directory: backend
         run: npm ci && npm test
