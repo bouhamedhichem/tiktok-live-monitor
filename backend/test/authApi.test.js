@@ -1,0 +1,67 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const http = require('http');
+const config = require('../src/config');
+const buildApiRouter = require('../src/routes/api');
+
+test('API authentication protects private routes and issues a valid session', async (t) => {
+  const original = { ...config.auth };
+  Object.assign(config.auth, {
+    enabled: true,
+    adminEmail: 'owner@example.test',
+    adminPassword: 'a-long-test-password-value',
+    tokenSecret: 'integration-test-secret-with-at-least-32-bytes',
+  });
+
+  const monitor = {
+    getState: () => ({ status: 'idle', keywords: [] }),
+    setKeywords: () => {},
+  };
+  const app = express();
+  app.use(express.json());
+  app.use('/api', buildApiRouter(monitor));
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    Object.assign(config.auth, original);
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const health = await fetch(base + '/api/health');
+  assert.equal(health.status, 200);
+
+  const authConfig = await fetch(base + '/api/auth/config');
+  assert.deepEqual(await authConfig.json(), { authenticationRequired: true });
+
+  const denied = await fetch(base + '/api/comments');
+  assert.equal(denied.status, 401);
+
+  const invalidLogin = await fetch(base + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'owner@example.test', password: 'incorrect' }),
+  });
+  assert.equal(invalidLogin.status, 401);
+
+  const login = await fetch(base + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'OWNER@example.test', password: 'a-long-test-password-value' }),
+  });
+  assert.equal(login.status, 200);
+  const session = await login.json();
+  assert.ok(session.token);
+
+  const me = await fetch(base + '/api/auth/me', {
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  assert.equal(me.status, 200);
+  assert.deepEqual((await me.json()).user, { email: 'owner@example.test', role: 'admin' });
+
+  const privateData = await fetch(base + '/api/comments', {
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  assert.equal(privateData.status, 200);
+});
