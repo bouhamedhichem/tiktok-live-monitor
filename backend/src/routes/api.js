@@ -8,6 +8,13 @@ const { createAuthenticator } = require('../middleware/authenticate');
 const { createToken, authenticateCredentials } = require('../services/authService');
 const { buildOverview } = require('../services/analyticsService');
 
+function normalizeKeywords(value) {
+  if (!Array.isArray(value) || value.length > 50) return null;
+  const normalized = value.map((word) => typeof word === 'string' ? word.trim().toLowerCase() : '');
+  if (normalized.some((word) => !word || word.length > 64)) return null;
+  return [...new Set(normalized)];
+}
+
 function buildRouter(monitor) {
   const router = express.Router();
 
@@ -82,9 +89,9 @@ function buildRouter(monitor) {
   });
 
   router.post('/config/keywords', (req, res) => {
-    const { keywords } = req.body;
-    if (!Array.isArray(keywords)) {
-      return res.status(400).json({ error: 'keywords must be an array of strings' });
+    const keywords = normalizeKeywords(req.body?.keywords);
+    if (!keywords) {
+      return res.status(400).json({ error: 'keywords must contain at most 50 non-empty strings of 64 characters or fewer' });
     }
     monitor.setKeywords(keywords);
     res.json({ keywords });
@@ -96,10 +103,10 @@ function buildRouter(monitor) {
   router.get('/export/:type/:format', async (req, res) => {
     const { type, format } = req.params;
 
-    const rows = type === 'leads' ? storage.getLeads() : storage.getComments();
     if (!['comments', 'leads'].includes(type)) {
       return res.status(400).json({ error: 'type must be "comments" or "leads"' });
     }
+    const rows = type === 'leads' ? storage.getLeads() : storage.getComments();
     if (rows.length === 0) {
       return res.status(404).json({ error: `No ${type} to export yet.` });
     }
