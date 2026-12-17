@@ -14,9 +14,10 @@ test('API authentication protects private routes and issues a valid session', as
     tokenSecret: 'integration-test-secret-with-at-least-32-bytes',
   });
 
+  let configuredKeywords = [];
   const monitor = {
-    getState: () => ({ status: 'idle', keywords: [] }),
-    setKeywords: () => {},
+    getState: () => ({ status: 'idle', keywords: configuredKeywords }),
+    setKeywords: (keywords) => { configuredKeywords = keywords; },
   };
   const app = express();
   app.use(express.json());
@@ -64,4 +65,25 @@ test('API authentication protects private routes and issues a valid session', as
     headers: { Authorization: `Bearer ${session.token}` },
   });
   assert.equal(privateData.status, 200);
+
+  const invalidKeywords = await fetch(base + '/api/config/keywords', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
+    body: JSON.stringify({ keywords: ['valid', 42] }),
+  });
+  assert.equal(invalidKeywords.status, 400);
+
+  const validKeywords = await fetch(base + '/api/config/keywords', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
+    body: JSON.stringify({ keywords: ['  PRICE ', 'order', 'price'] }),
+  });
+  assert.equal(validKeywords.status, 200);
+  assert.deepEqual((await validKeywords.json()).keywords, ['price', 'order']);
+  assert.deepEqual(configuredKeywords, ['price', 'order']);
+
+  const invalidExport = await fetch(base + '/api/export/private/csv', {
+    headers: { Authorization: `Bearer ${session.token}` },
+  });
+  assert.equal(invalidExport.status, 400);
 });
