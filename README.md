@@ -92,9 +92,12 @@ tiktok-live-monitor/
 │   │   │   ├── extractionService.js  Phone/keyword/@mention detection
 │   │   │   ├── storageService.js     JSON-file persistence + dedupe
 │   │   │   ├── exportService.js      CSV / XLSX generation without ExcelJS
+│   │   │   ├── analyticsService.js   Descriptive LIVE analytics
+│   │   │   ├── aiInsightsService.js  Privacy-minimized AI insights
+│   │   │   └── creatorStudioService.js Rights-aware AI creator briefs
 │   │   │   └── logger.js             Winston logger (console + files)
 │   │   ├── websocket/           Socket.IO event wiring
-│   │   ├── routes/              REST API (health, data, exports, config)
+│   │   ├── routes/              REST API (auth, data, CRM, analytics, AI, exports)
 │   │   ├── data/                Runtime data: comments.json, leads.json,
 │   │   │                        app.log, errors.log, exports/
 │   │   └── server.js            App entry point
@@ -104,7 +107,8 @@ tiktok-live-monitor/
 └── frontend/                   React 18 + Vite
     └── src/
         ├── components/         Header, ConnectionPanel, LiveFeed,
-        │                       LeadsTable, EmptyState
+        │                       LeadsTable, LiveAnalyticsPanel,
+        │                       AIInsightsPanel, CreatorStudioPanel
         ├── contexts/            ThemeContext (dark/light mode)
         ├── hooks/               useSocket — the single Socket.IO connection
         ├── services/            api.js — REST + export download helper
