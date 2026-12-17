@@ -69,6 +69,10 @@ For local development, set a local administrator password and a random token sec
 
 Never commit credentials or paste them into issue comments.
 
+## Optional AI insights
+
+To enable the AI insights panel, set `OPENAI_API_KEY` in the backend service environment. The default model is `gpt-6.3-astra`; override it with `OPENAI_MODEL` if needed. The API key remains server-side. The insights endpoint sends aggregate counts, keyword totals and minute-level activity only; it does not send usernames, comment text, phone numbers or lead notes. Responses are requested with provider storage disabled. AI requests are rate-limited to one per minute per administrator. OpenAI API usage is billed separately from ChatGPT plans; review current API pricing before enabling it.
+
 ## Current deployment limitations
 
 The current release still uses JSON-file persistence. Render's free web-service filesystem is ephemeral, so comments and leads can be lost on restart or redeploy. Do not use this deployment for durable customer records or production CRM. PostgreSQL persistence, tenant isolation, multi-user RBAC, durable consent records, and a tested backup/restore process are not yet implemented.
