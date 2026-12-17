@@ -39,6 +39,11 @@ test('generates an original rights-aware creator brief without storing provider 
   assert.equal(result.brief.startsWith('Hook:'), true);
 });
 
-test('rejects missing provider credentials', async () => {
-  await assert.rejects(generateCreatorBrief(validInput, { apiKey: '' }), /not configured/i);
+test('generates a complete rights-aware creator brief without paid provider credentials', async () => {
+  const result = await generateCreatorBrief(validInput, { apiKey: '' });
+  assert.equal(result.mode, 'free');
+  assert.equal(result.model, 'TIKSCOPE Free Creator Engine');
+  assert.match(result.brief, /SHOT-BY-SHOT PLAN/);
+  assert.match(result.brief, /ORIGINAL VOICEOVER DRAFT/);
+  assert.match(result.brief, /rights-cleared audio only/);
 });
