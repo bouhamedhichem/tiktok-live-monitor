@@ -895,3 +895,25 @@ select {
   .auth-heading { margin-top: 36px; }
   .auth-heading h1 { font-size: 30px; }
 }
+
+.permission-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.permission-confirmation input {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 1px 0 0;
+  accent-color: var(--accent-lead);
+}
+.permission-confirmation span { flex: 1; }
