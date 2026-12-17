@@ -752,6 +752,83 @@ select {
   padding: 2px 8px;
 }
 
+.crm-pipeline-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-faint);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+.crm-pipeline-summary strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  margin-right: 3px;
+}
+.crm-status-select {
+  min-width: 104px;
+  max-width: 120px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 7px;
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 11px;
+}
+.crm-status-select:focus,
+.crm-note-editor input:focus {
+  outline: 1px solid var(--accent-lead);
+  border-color: var(--accent-lead);
+}
+.crm-note-editor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 150px;
+}
+.crm-note-editor input {
+  width: 100%;
+  min-width: 130px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}
+.crm-note-editor input:hover {
+  border-color: var(--border);
+  background: var(--surface-alt);
+}
+.crm-note-editor input::placeholder {
+  color: var(--text-faint);
+}
+.crm-saved-icon {
+  color: var(--accent-lead);
+  flex-shrink: 0;
+}
+.crm-update-error {
+  margin: 8px 14px;
+  color: var(--danger);
+  font-size: 11px;
+}
+.crm-footer {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-faint);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.leads-table th:nth-child(5) {
+  min-width: 180px;
+}
+
 /* ==========================================================================
    Empty states
    ========================================================================== */
