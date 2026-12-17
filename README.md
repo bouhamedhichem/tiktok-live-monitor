@@ -68,6 +68,7 @@ of them too — it's part of using the tool responsibly, not boilerplate.
   a live event log panel in the dashboard
 - 🌗 **Dark and light mode**, persisted across sessions
 - ✨ **Optional AI intelligence** — evidence-based recommendations from aggregate metrics through the server-side OpenAI Responses API; no raw comments or contact details are sent
+- 🎬 **Creator Studio** — original 9:16 video concepts, hooks, scripts and shot lists, restricted to original/licensed/public-domain footage
 - 📊 **Descriptive LIVE analytics** — activity timeline, unique authors,
   top keywords and engagement volume (not AI-generated sentiment claims)
 - 🔐 **Secure workspace** — signed expiring sessions, protected REST and
