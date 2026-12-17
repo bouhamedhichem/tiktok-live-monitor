@@ -1,6 +1,6 @@
-# TikTok Live Monitor
+# TIKSCOPE AI — TikTok LIVE Intelligence
 
-A real-time dashboard that connects to a public **TikTok LIVE** room, streams
+TIKSCOPE AI is evolving from a real-time dashboard into a creator intelligence workspace. The current working slice connects to a public **TikTok LIVE** room, streams
 in every public comment as it arrives, flags comments that contain a phone
 number, an @mention, or a custom keyword, and lets you search, filter, sort,
 and export everything to CSV/Excel — all through a modern, dark/light-mode
@@ -158,8 +158,9 @@ cp .env.example .env   # only needed if the backend isn't on localhost:4000
 npm run dev             # starts on http://localhost:5173
 ```
 
-Open `http://localhost:5173`, enter a TikTok username that is currently
-live (without the `@`), and click **Connect**.
+Open `http://localhost:5173`. Local development keeps authentication disabled by default. Enter a TikTok username that is currently live (without the `@`) and click **Connect**.
+
+To exercise the sign-in flow locally, set `AUTH_ENABLED=true`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 14 characters), and `AUTH_TOKEN_SECRET` (at least 32 random bytes) in `backend/.env`, then restart the backend. See [authentication deployment notes](docs/security/AUTHENTICATION_DEPLOYMENT.md).
 
 ### 3. Production build (frontend)
 
@@ -283,17 +284,16 @@ LOG_LEVEL=info
 
 ---
 
-## Future improvements
+## Modernization status and next steps
 
-- **Swap JSON-file storage for SQLite/Postgres** for larger sessions and
-  proper querying (the storage module is already isolated behind a small
-  API to make this a contained change)
+The modernization branch adds a single-admin authentication foundation for REST and Socket.IO, a cinematic sign-in experience, signed expiring sessions, login throttling, server-side request limits, security headers, and regression/CI checks. This is not yet a complete multi-user SaaS implementation. See [the implementation plan](docs/modernization/IMPLEMENTATION_PLAN.md) and [authentication limitations](docs/security/AUTHENTICATION_DEPLOYMENT.md).
+
+- **Replace JSON-file storage with PostgreSQL** for durable, concurrent, workspace-scoped persistence
 - **Multi-room monitoring** — watch several LIVE rooms at once, with a
   room switcher in the UI
 - **Gift/like/follow tracking** — `tiktok-live-connector` also exposes
   gift, like, share, and follow events that aren't wired up yet
-- **Authentication** on the dashboard itself, if this is deployed somewhere
-  more than one person can reach
+- **Multi-user identity and RBAC** with workspace membership, password hashing or an identity provider, session revocation and tenant isolation
 - **Rate-limit / consent banner workflow** — an explicit "I confirm I have
   permission to monitor this room" checkbox before connecting, logged with
   a timestamp, for teams that need an audit trail
@@ -301,9 +301,7 @@ LOG_LEVEL=info
   be pushed to a system the *streamer themselves* already uses to follow up
   with customers who asked to be contacted — as opposed to any kind of
   automatic outreach
-- **Unit/integration test suite** (Jest for the backend, Vitest + React
-  Testing Library for the frontend) — the extraction and storage logic in
-  particular are pure functions that are easy to cover
+- **Expand automated tests** to cover database isolation, monitor lifecycle, Socket.IO authorization, export permissions, and frontend interactions
 - **Dockerfile + docker-compose** for one-command local spin-up of both
   services
 
@@ -311,7 +309,7 @@ LOG_LEVEL=info
 
 ## Tech stack
 
-**Backend:** Node.js, Express, Socket.IO, `tiktok-live-connector`, Winston,
+**Backend:** Node.js, Express, Socket.IO, built-in HMAC session authentication, `tiktok-live-connector`, Winston,
 ExcelJS, csv-stringify, dotenv
 
 **Frontend:** React 18, Vite, Socket.IO client, lucide-react icons, plain
