@@ -6,6 +6,7 @@ const logger = require('../services/logger');
 const config = require('../config');
 const { createAuthenticator } = require('../middleware/authenticate');
 const { createToken, authenticateCredentials } = require('../services/authService');
+const { buildOverview } = require('../services/analyticsService');
 
 function buildRouter(monitor) {
   const router = express.Router();
@@ -69,6 +70,11 @@ function buildRouter(monitor) {
 
   router.get('/leads', (req, res) => {
     res.json(storage.getLeads());
+  });
+
+  router.get('/analytics/overview', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(buildOverview(storage.getComments(), storage.getLeads()));
   });
 
   router.get('/config/keywords', (req, res) => {
